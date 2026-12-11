@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics.CodeAnalysis;
+using EseNT.Core.Enums;
 
 namespace EseNT.Core.Schema;
 

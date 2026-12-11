@@ -1,9 +1,11 @@
 ﻿using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
+using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
 using EseNT.Core.Records;
 using EseNT.Core.Schema;
+using EseNT.Core.Values;
 
 namespace EseNT.Core.Keys;
 

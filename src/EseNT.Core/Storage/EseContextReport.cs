@@ -1,4 +1,6 @@
-﻿namespace EseNT.Core.Storage;
+﻿using EseNT.Core.Headers;
+
+namespace EseNT.Core.Storage;
 
 /// <summary>Result of <see cref="EseContext.Validate"/>.</summary>
 /// <param name="Header">The database header, or null when it could not be read.</param>

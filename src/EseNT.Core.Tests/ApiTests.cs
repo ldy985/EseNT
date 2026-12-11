@@ -1,7 +1,9 @@
+using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
 using EseNT.Core.Keys;
 using EseNT.Core.Records;
 using EseNT.Core.Schema;
+using EseNT.Core.Values;
 
 namespace EseNT.Core.Tests;
 

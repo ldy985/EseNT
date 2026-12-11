@@ -1,5 +1,8 @@
 ﻿using System.Buffers.Binary;
+using EseNT.Core.Diagnostics.Internal;
+using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
+using EseNT.Core.Log.Internal;
 using EseNT.Core.Storage;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -37,13 +40,13 @@ public static class ReplayHeader
             var checkpoint = new Checkpoint(buf);
             if (checkpoint.Checksum != (uint)LogChecksum.Legacy(buf, 0))
             {
-                Diagnostics.EseLog.CheckpointChecksumBad(log, copy);
+                EseLog.CheckpointChecksumBad(log, copy);
                 continue;
             }
 
             if (checkpoint.FileType != JetFileType.Checkpoint)
             {
-                Diagnostics.EseLog.CheckpointWrongFileType(log, copy);
+                EseLog.CheckpointWrongFileType(log, copy);
                 continue;
             }
 

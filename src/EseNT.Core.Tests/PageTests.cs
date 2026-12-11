@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
 using EseNT.Core.Pages;
 

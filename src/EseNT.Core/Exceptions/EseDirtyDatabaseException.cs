@@ -1,4 +1,5 @@
-﻿using EseNT.Core.Storage;
+﻿using EseNT.Core.Enums;
+using EseNT.Core.Storage;
 
 namespace EseNT.Core.Exceptions;
 

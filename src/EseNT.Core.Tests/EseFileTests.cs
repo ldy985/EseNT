@@ -1,4 +1,6 @@
+using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
+using EseNT.Core.Headers;
 using EseNT.Core.Storage;
 
 namespace EseNT.Core.Tests;
@@ -153,7 +155,7 @@ public class EseFileTests
                 attachments++;
                 Assert.Equal(header.SignDb, attach.SignDb);
                 Assert.True(attach.LgposAttach <= header.LgposAttach, "a generation lists an attach later than the header's last attach");
-                Assert.True(attach.Flags.HasFlag(Log.AttachInfoFlags.UnicodeNames));
+                Assert.True(attach.Flags.HasFlag(AttachInfoFlags.UnicodeNames));
                 Assert.EndsWith(".edb", attach.Names, StringComparison.OrdinalIgnoreCase);
             }
 

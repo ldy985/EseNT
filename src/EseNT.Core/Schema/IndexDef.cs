@@ -1,4 +1,5 @@
-﻿using EseNT.Core.Keys;
+﻿using EseNT.Core.Enums;
+using EseNT.Core.Keys;
 
 namespace EseNT.Core.Schema;
 

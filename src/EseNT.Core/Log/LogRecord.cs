@@ -1,4 +1,6 @@
-﻿namespace EseNT.Core.Log;
+﻿using EseNT.Core.Enums;
+
+namespace EseNT.Core.Log;
 
 /// <summary>One logical log record after fragment reassembly (logrecords.md 6.3). Data starts with lrtyp.</summary>
 /// <param name="Pos">Position of the record (for a fragmented record: of its LRFRAGMENTBEGIN).</param>

@@ -13,16 +13,25 @@ database, its logs, or any sample file.
 - `src\EseNT.Core\` class library, one type per file:
   - root: `EseDatabase` (public API: `Open(context, options)`, `Open(path, options)`, `OpenWithReplay(...)`, `OpenClean` /
     `OpenRaw`, `ReadRows(table[, EseReadOptions])`, `TryFindTable`, `TryFindRow`, `TryFindRowByValues`, `FindRows`,
-    `TryFindIndexFor`, `ReadIndex`, `MakeKey` / `TryMakeKey`, `VerifyAllPages()`, `Diagnostics`, `Options`), `EseReadOptions`.
+    `TryFindIndexFor`, `ReadIndex`, `MakeKey` / `TryMakeKey`, `VerifyAllPages()`, `Diagnostics`, `Options`), `EseReadOptions`,
+    `EseOpenOptions`. `EseDatabase` is split by area: `EseDatabase.cs` (open, dispose), `.Pages.cs` (page reads and
+    verification), `.Rows.cs` (tables, rows, indexes, keys), `.LongValues.cs`.
     A lookup that can find nothing is a `Try*` method with an `out` result.
-  - `Storage\`: `EseFile` (one read-only part: `FromStream`, `FromPath`, or a subclass), `EseContext` (database + checkpoint +
-    log parts; `FromDatabasePath`; `Validate()`), `EseContextReport`, `EseOpenOptions`, `EseRecoveryMode`, `DatabaseHeader`
-    (DBFILEHDR, every field) with `Signature`, `LogTime`, `BkInfo`, `EseChecksum`, `PageCache`. See "Usage" below.
+  - `Enums\`: every enumeration and flag set of the library, whatever area it belongs to.
+  - `Internal\` subfolders hold the non-public types of their area.
+  - `Storage\`: file access only. `EseFile` (one read-only part: `FromStream`, `FromPath`, or a subclass), `EseContext`
+    (database + checkpoint + log parts; `FromDatabasePath`; `Validate()`), `EseContextReport`, `EseChecksum`, `PageCache`.
+    See "Usage" below.
+  - `Headers\`: `DatabaseHeader` (DBFILEHDR, every field) with `Signature`, `LogTime`, `BkInfo` (the last three are
+    shared with the log file header).
   - `Pages\`: `Page` with its `PageHeader` (PGHDR) or `PageHeader2` (PGHDR2), `Tag` (TAG), `Node` (a `ref struct`: key
-    prefix, key suffix and data as spans into the page), `BTreeCursor` (`Key` and `Data` as spans, valid until it moves)
-    and their flags. `Records\`: `RecordDecoder`, `RecordHeader` (RECHDR), `TagField` (TAGFLD), `LvRoot` (LVROOT /
-    LVROOT2), `Row` (the materialised layer: it owns its key and values), long values (`EseLongValue`, its stream),
-    `EseDateTime`, `EseRawText`, `EseCompression` (into the caller's buffer, or a new array).
+    prefix, key suffix and data as spans into the page). `BTree\`: `BTreeCursor` (`Key` and `Data` as spans, valid until
+    it moves).
+  - `Records\`: the on-disk record. `RecordDecoder`, `RecordHeader` (RECHDR), `TagField` (TAGFLD), `LvRoot` (LVROOT /
+    LVROOT2).
+  - `Values\`: what a read hands back. `Row` (the materialised layer: it owns its key and values), `IndexEntry`, long
+    values (`EseLongValue`, its stream), `EseDateTime`, `EseRawText`, `EseCompression` (into the caller's buffer, or a
+    new array).
 
   A type named after an engine structure takes the raw bytes in its constructor, decodes every field there, keeps the
   engine's widths and signs (`ULONG` is `uint`, `USHORT` is `ushort`, `DBTIME` is `long`) and gives the offsets in its
@@ -33,13 +42,15 @@ database, its logs, or any sample file.
   - `Exceptions\`, `Diagnostics\` (`EseDiagnostics`: CorrectedPages, CatalogFromShadow, BackstopConversions; `EseLog`: the
     source-generated log messages).
   - `Log\`: log file stream (generations, ECC, fragments), `LogFileHeader` (LGFILEHDR), `Checkpoint` (CHECKPOINT),
-    `DbmsParam`, `AttachInfo`, `LgPos`, checkpoint reader, log record enums. `Log\Records\`: one structure per log record
-    layout (`LrPage`, `LrNode`, `LrInsert`, `LrSplitNew`, `LrMergeNew`, ... after `logapi.hxx`).
-  - `Redo\`: `RedoEngine` (replay of the log records, split and merge redo, preimage decode, undo), `PageImage` (page image of
-    the replay overlay).
+    `DbmsParam`, `AttachInfo`, `LgPos`, checkpoint reader, `LogRecordTable` (the record classes). `Log\Records\`: one
+    structure per log record layout (`LrPage`, `LrNode`, `LrInsert`, `LrSplitNew`, `LrMergeNew`, ... after `logapi.hxx`).
+  - `Redo\`: `ReplayStats`; in `Redo\Internal\` the `RedoEngine`, split by record family (`RedoEngine.cs`: the record
+    loop and sessions; `.Undo.cs`; `.Split.cs`: macros, split redo, preimage decode; `.Merge.cs`; `.Node.cs`: node
+    operations; `.Space.cs`: new pages and space trees), and `PageImage` (page image of the replay overlay).
   - Every on-disk enumeration and flag set is an enum with the native underlying type and the engine source line in its doc
     comment.
-- `src\EseNT.Cli\` console tool: dump, compare, pagediff and diagnostic commands.
+- `src\EseNT.Cli\` console tool: dump, compare, pagediff and diagnostic commands. `Program` is split by command group
+  (`Program.cs`: arguments; `.Dump.cs`, `.Streams.cs`, `.Compare.cs`, `.Replay.cs`, `.Log.cs`).
 - `src\EseNT.Core.Tests\` the tests; `src\EseNT.Testing\` the shared test helpers (`TestData`: samples and dataset
   access; `Checks`: whole-database checks against engine dumps; `Fuzz`: the corruption run), referenced by every test
   project through `Directory.Build.props`. See "Tests".

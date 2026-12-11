@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using EseNT.Core.Enums;
 
 namespace EseNT.Core.Log;
 

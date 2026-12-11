@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using EseNT.Core.Enums;
+using EseNT.Core.Headers;
 using EseNT.Core.Storage;
 
 namespace EseNT.Core.Log.Records;

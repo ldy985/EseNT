@@ -1,4 +1,5 @@
 ﻿using System.Buffers.Binary;
+using EseNT.Core.Enums;
 
 namespace EseNT.Core.Log.Records;
 

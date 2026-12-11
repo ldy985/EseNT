@@ -1,4 +1,6 @@
-﻿namespace EseNT.Core.Exceptions;
+﻿using EseNT.Core.Enums;
+
+namespace EseNT.Core.Exceptions;
 
 /// <summary>
 /// A log record whose redo this reader does not implement (fail closed, RESULTS.md classification table). The replay
@@ -7,7 +9,7 @@
 public sealed class EseUnsupportedLogRecordException : EseUnsupportedException
 {
     /// <summary>Creates the exception for a record type (lrtyp, 0..255) at a log position.</summary>
-    public EseUnsupportedLogRecordException(Log.LrType lrtyp, string lgpos, string reason)
+    public EseUnsupportedLogRecordException(LrType lrtyp, string lgpos, string reason)
         : base($"log record lrtyp {(byte)lrtyp} at {lgpos} is NOT IMPLEMENTED: {reason}")
     {
         LrType = lrtyp;
@@ -15,7 +17,7 @@ public sealed class EseUnsupportedLogRecordException : EseUnsupportedException
     }
 
     /// <summary>The record type (logapi.hxx lrtyp value).</summary>
-    public Log.LrType LrType { get; }
+    public LrType LrType { get; }
 
     /// <summary>The log position of the record.</summary>
     public string LgPos { get; }

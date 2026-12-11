@@ -35,18 +35,18 @@ public sealed class EseDiagnostics
             _corrected.Enqueue((pgno, bit));
         }
 
-        _logger.PageBitCorrected(pgno, count, bit);
+        Internal.EseLog.PageBitCorrected(_logger, pgno, count, bit);
     }
 
     internal void CatalogReadFromShadow(string message)
     {
         Volatile.Write(ref _catalogFromShadow, 1);
-        _logger.CatalogFromShadow(message);
+        Internal.EseLog.CatalogFromShadow(_logger, message);
     }
 
     internal void Backstop(string message, Exception exception)
     {
         Interlocked.Increment(ref _backstop);
-        _logger.BackstopConversion(message, exception);
+        Internal.EseLog.BackstopConversion(_logger, message, exception);
     }
 }

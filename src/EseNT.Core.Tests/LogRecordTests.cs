@@ -1,4 +1,7 @@
+using EseNT.Core.Enums;
+using EseNT.Core.Headers;
 using EseNT.Core.Log;
+using EseNT.Core.Log.Internal;
 using EseNT.Core.Log.Records;
 using EseNT.Core.Storage;
 

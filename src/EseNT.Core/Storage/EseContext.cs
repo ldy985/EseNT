@@ -1,6 +1,10 @@
 ﻿using EseNT.Core.Diagnostics;
+using EseNT.Core.Diagnostics.Internal;
+using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
+using EseNT.Core.Headers;
 using EseNT.Core.Keys;
+using EseNT.Core.Redo.Internal;
 
 namespace EseNT.Core.Storage;
 
@@ -152,7 +156,7 @@ public sealed class EseContext : IDisposable
         var missing = new List<int>();
         try
         {
-            var resolved = Redo.ReplaySource.Resolve(this, header, Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance);
+            var resolved = ReplaySource.Resolve(this, header, Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance);
             start = resolved.Start;
             present = [.. resolved.Log.Generations.Keys];
             for (int gen = resolved.Start.Gen; gen <= header.LGenMaxRequired; gen++)
