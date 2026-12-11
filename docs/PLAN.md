@@ -33,10 +33,7 @@ Against the coding guidelines:
 - **Benchmarks.** No BenchmarkDotNet project yet.
 - **Tables.** `LogRecordTable` and the record size rules are written by hand from `logapi.hxx`, not generated from an
   exported table.
-- **Folders inside the library.** No `Abstractions\` or `Generated\` (nothing is generated yet, see "Tables").
-  Namespaces still follow the folders of before the regrouping (an enum in `Enums\` keeps `EseNT.Core.Log`, say); the
-  owner is changing them. `Fuzz.cs` (539 lines) and `EseSortTable.cs` (794) are still single files.
-- **Project files.** `EseNT.Cli.csproj` also sets OutputType, IsPackable and the AOT / trim switches.
+- **Folders inside the library.** No `Abstractions\` or `Generated\` (nothing is generated yet, see "Tables").- **Project files.** `EseNT.Cli.csproj` also sets OutputType, IsPackable and the AOT / trim switches.
 - **Sweeps without a dataset.** The explicit sweep tests fail when `ESENT_DATASET` is not set; the guidelines ask for a
   skip. They fail on purpose (a sweep must not pass without reading anything).
 - **Test project per library.** `EseNT.Cli` has no `EseNT.Cli.Tests`; its dump and compare code is exercised through

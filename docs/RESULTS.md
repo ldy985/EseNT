@@ -1048,3 +1048,50 @@ dataset variable. New: `.gitattributes`, `.github\` (CI: build and default tests
 Not moved: the dataset and research folders (`sample\`, `review\`, `verify\`, `ref\`, `decomp\`). Copies of real
 databases stay in `sample\real` there. `review\ReplayLab`, `review\Fuzz` and `review\Targeted` still reference the old
 names and were not rebuilt against this repository. Open items against the guidelines are in `PLAN.md`.
+
+## 20. Folders by kind, large files split (2026-12-11)
+
+Files were moved and eight large files were split into partial classes. No line of code changed apart from the word
+`partial` on six class declarations (`RedoEngine`, `Checks`, `EseSortTable`, `Fuzz`, `RecordDecoder`, `LogStream`). The namespaces were then changed by the owner to follow
+the new folders (commit "Restructure").
+
+Moves in `EseNT.Core` (`git mv`, 78 files):
+
+| To | What |
+|---|---|
+| `Enums\` | the 47 enum and flag files of `Keys`, `Log`, `Log\Records`, `Pages`, `Records`, `Redo`, `Schema`, `Storage` |
+| root | `EseOpenOptions` (from `Storage`) |
+| `Headers\` | `DatabaseHeader`, `BkInfo`, `Signature`, `LogTime` (from `Storage`) |
+| `BTree\` | `BTreeCursor` (from `Pages`) |
+| `Values\` | `Row`, `IndexEntry`, `EseLongValue`, `EseRawText`, `EseDateTime`, `EseCompression` (from `Records`) |
+| `Log\` | `LogRecordTable` (from `Redo`) |
+| `Internal\` under its area | the 15 non-public types (`RedoEngine`, `PageImage`, `RecordDecoder`, `EseCatalog`, `PageCache`, `LogChecksum`, ...) |
+
+Splits (members moved whole, in their original order):
+
+| File | Lines before | Parts |
+|---|---|---|
+| `Redo\Internal\RedoEngine.cs` | 2410 | `.cs` 531, `.Undo.cs` 392, `.Split.cs` 595, `.Merge.cs` 389, `.Node.cs` 345, `.Space.cs` 222 |
+| `EseDatabase.cs` | 1026 | `.cs` 219, `.Pages.cs` 197, `.Rows.cs` 460, `.LongValues.cs` 198 |
+| `EseNT.Cli\Program.cs` | 1603 | `.cs` 138, `.Dump.cs` 380, `.Streams.cs` 273, `.Compare.cs` 477, `.Replay.cs` 221, `.Log.cs` 157, and `RegressSidecar.cs` 57 |
+| `EseNT.Testing\Checks.cs` | 856 | `.cs`, `.Find.cs`, `.SortKey.cs`, `.Regress.cs` |
+| `Keys\EseSortTable.cs` | 795 | `.cs` 211 (the table), `.Builder.cs` 592 (the nested `Builder` of one sort key) |
+| `EseNT.Testing\Fuzz.cs` | 541 | `.cs` 281 (the run), `.Cases.cs` 280 (mutations and repairs) |
+| `Records\Internal\RecordDecoder.cs` | 528 | `.cs` 186 (fixed and variable columns), `.Tagged.cs` 220, `.Scalar.cs` 146 |
+| `Log\LogStream.cs` | 520 | `.cs` 266 (names, headers, versions), `.Read.cs` 271 (generations and records) |
+
+Check of the splits: each original (`git show HEAD:<file>`) was compared with its parts. Every non-blank line of the
+original is in exactly one part and in the original order within it (2125, 886, 1391, 758, 691, 472, 455 and 434
+lines, in the order of the table); the only added
+lines are the repeated usings, the namespace line, the class declaration and its braces. Line endings (LF) and the
+absence of a BOM are unchanged.
+
+Result: build 0 warnings, 0 errors; `tools\Invoke-Gates.ps1 -Dataset <folder>` run in this repository gives `GATES OK`
+(default tests 259, 252 passed, 7 explicit; the 7 sweeps passed, the golden test included). This is also the first full
+gate run on this repository itself. The namespace change was being made while that gate ran, so the gate may have
+built the tree before it; on the committed tree with the new namespaces the build (0 errors) and the default tests
+(259, 252 passed, 7 explicit) were run, the sweeps were not repeated. The last four splits of the table were made
+after that commit: build 0 warnings, 0 errors.
+
+Largest files now: `RedoEngine.Split.cs` (595 lines), `EseSortTable.Builder.cs` (592, one nested type),
+`DatabaseHeader.cs` (560, one structure).
