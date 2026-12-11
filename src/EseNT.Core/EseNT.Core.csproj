@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Read-only reader for ESE (esent.dll) database files: tables, rows, indexes, long values and log replay, without esent.dll.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="EseNT.Cli" />
+    <InternalsVisibleTo Include="EseNT.Testing" />
+    <InternalsVisibleTo Include="EseNT.Core.Tests" />
+  </ItemGroup>
+
+</Project>

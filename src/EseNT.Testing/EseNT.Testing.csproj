@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Shared test helpers of the ESE reader: dataset access, content checks against engine dumps, the corruption run.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../EseNT.Core/EseNT.Core.csproj" />
+    <!-- The dump writer and the dump comparer of the tool are used in-process. -->
+    <ProjectReference Include="../EseNT.Cli/EseNT.Cli.csproj" />
+    <InternalsVisibleTo Include="EseNT.Core.Tests" />
+  </ItemGroup>
+
+</Project>

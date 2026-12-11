@@ -1,0 +1,18 @@
+* text=auto
+
+*.cs      text diff=csharp
+*.csproj  text
+*.props   text
+*.slnx    text
+*.json    text
+*.jsonl   text
+*.md      text
+*.ps1     text
+*.yml     text
+
+# Test data written by the engine or taken from Windows: never converted.
+samples/** -text
+*.edb     binary
+*.log     binary
+*.chk     binary
+*.nls     binary

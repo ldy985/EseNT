@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EseNT.Cli/EseNT.Cli.csproj" />
+    <Project Path="src/EseNT.Core.Tests/EseNT.Core.Tests.csproj" />
+    <Project Path="src/EseNT.Core/EseNT.Core.csproj" />
+    <Project Path="src/EseNT.Testing/EseNT.Testing.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../EseNT.Core/EseNT.Core.csproj" />
+  </ItemGroup>
+</Project>

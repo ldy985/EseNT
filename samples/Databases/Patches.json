@@ -1,0 +1,566 @@
+[
+  {
+    "name": "review_ecc16k_2blocks_p16384",
+    "base": "review_values_p16384",
+    "readsLikeBase": true,
+    "regress": {
+      "correctSingleBitErrors": true,
+      "defaultMustFail": "EseCorruptException",
+      "expectCorrections": 1,
+      "note": "single-bit damage on a 16 KiB page; engine corrects it"
+    },
+    "patches": [
+      {
+        "offset": 524424,
+        "bytes": "74"
+      },
+      {
+        "offset": 528484,
+        "bytes": "20"
+      }
+    ]
+  },
+  {
+    "name": "review_ecc16k_blk0_p16384",
+    "base": "review_values_p16384",
+    "readsLikeBase": true,
+    "regress": {
+      "correctSingleBitErrors": true,
+      "defaultMustFail": "EseCorruptException",
+      "expectCorrections": 1,
+      "note": "single-bit damage on a 16 KiB page; engine corrects it"
+    },
+    "patches": [
+      {
+        "offset": 524424,
+        "bytes": "74"
+      }
+    ]
+  },
+  {
+    "name": "review_ecc16k_blk1_p16384",
+    "base": "review_values_p16384",
+    "readsLikeBase": true,
+    "regress": {
+      "correctSingleBitErrors": true,
+      "defaultMustFail": "EseCorruptException",
+      "expectCorrections": 1,
+      "note": "single-bit damage on a 16 KiB page; engine corrects it"
+    },
+    "patches": [
+      {
+        "offset": 528484,
+        "bytes": "20"
+      }
+    ]
+  },
+  {
+    "name": "review_ecc16k_blk3_p16384",
+    "base": "review_values_p16384",
+    "readsLikeBase": true,
+    "regress": {
+      "correctSingleBitErrors": true,
+      "defaultMustFail": "EseCorruptException",
+      "expectCorrections": 1,
+      "note": "single-bit damage on a 16 KiB page; engine corrects it"
+    },
+    "patches": [
+      {
+        "offset": 536626,
+        "bytes": "01"
+      }
+    ]
+  },
+  {
+    "name": "review_ecc16k_pgnofld_p16384",
+    "base": "review_values_p16384",
+    "readsLikeBase": true,
+    "regress": {
+      "correctSingleBitErrors": true,
+      "defaultMustFail": "EseCorruptException",
+      "expectCorrections": 1,
+      "note": "single-bit damage on a 16 KiB page; engine corrects it"
+    },
+    "patches": [
+      {
+        "offset": 524352,
+        "bytes": "1D"
+      }
+    ]
+  },
+  {
+    "name": "review_ecc16k_rgcksum_p16384",
+    "base": "review_values_p16384",
+    "readsLikeBase": true,
+    "regress": {
+      "correctSingleBitErrors": true,
+      "defaultMustFail": "EseCorruptException",
+      "expectCorrections": 1,
+      "note": "single-bit damage on a 16 KiB page; engine corrects it"
+    },
+    "patches": [
+      {
+        "offset": 524331,
+        "bytes": "10"
+      }
+    ]
+  },
+  {
+    "name": "review_ecc4k_cksum_p4096",
+    "base": "review_values_p4096",
+    "readsLikeBase": false,
+    "regress": {
+      "correctSingleBitErrors": true,
+      "expectError": "EseCorruptException",
+      "defaultMustFail": "EseCorruptException",
+      "note": "bit flipped in the stored checksum: engine fails -1018 (not correctable)"
+    },
+    "patches": [
+      {
+        "offset": 131074,
+        "bytes": "26"
+      }
+    ]
+  },
+  {
+    "name": "review_ecc4k_data_p4096",
+    "base": "review_values_p4096",
+    "readsLikeBase": true,
+    "regress": {
+      "correctSingleBitErrors": true,
+      "defaultMustFail": "EseCorruptException",
+      "expectCorrections": 1,
+      "note": "one flipped bit; engine corrects it"
+    },
+    "patches": [
+      {
+        "offset": 131168,
+        "bytes": "78"
+      }
+    ]
+  },
+  {
+    "name": "review_ecc4k_flagbit_p4096",
+    "base": "review_values_p4096",
+    "readsLikeBase": true,
+    "regress": {
+      "correctSingleBitErrors": true,
+      "defaultMustFail": "EseCorruptException",
+      "expectCorrections": 1,
+      "note": "The format-flag bit (0x2000 at 0x24) of one page cleared. The real esent.dll attached the file and its dump (expected.json) equals the original. The engine (ErrValidatePage) computes the new-format checksum even when the flag is clear and fixes the bit; the reader does the same with the ECC option."
+    },
+    "patches": [
+      {
+        "offset": 131109,
+        "bytes": "08"
+      }
+    ]
+  },
+  {
+    "name": "review_ecc4k_objid_p4096",
+    "base": "review_values_p4096",
+    "readsLikeBase": true,
+    "regress": {
+      "correctSingleBitErrors": true,
+      "defaultMustFail": "EseCorruptException",
+      "expectCorrections": 1,
+      "note": "one flipped bit; engine corrects it"
+    },
+    "patches": [
+      {
+        "offset": 131096,
+        "bytes": "0A"
+      }
+    ]
+  },
+  {
+    "name": "review_ecc4k_tag_p4096",
+    "base": "review_values_p4096",
+    "readsLikeBase": true,
+    "regress": {
+      "correctSingleBitErrors": true,
+      "defaultMustFail": "EseCorruptException",
+      "expectCorrections": 1,
+      "note": "one flipped bit; engine corrects it"
+    },
+    "patches": [
+      {
+        "offset": 135165,
+        "bytes": "04"
+      }
+    ]
+  },
+  {
+    "name": "review_ecc4k_twobit_p4096",
+    "base": "review_values_p4096",
+    "readsLikeBase": false,
+    "regress": {
+      "correctSingleBitErrors": true,
+      "expectError": "EseCorruptException",
+      "defaultMustFail": "EseCorruptException",
+      "note": "two bits flipped in one block: engine fails -1018"
+    },
+    "patches": [
+      {
+        "offset": 131168,
+        "bytes": "78"
+      },
+      {
+        "offset": 131184,
+        "bytes": "03"
+      }
+    ]
+  },
+  {
+    "name": "review_shadow_catalog_p4096",
+    "base": "review_values_p4096",
+    "readsLikeBase": true,
+    "regress": {
+      "allowShadowCatalogFallback": true,
+      "expectShadow": true,
+      "defaultMustFail": "EseCorruptException",
+      "note": "primary catalog root page (pgno 4) has a bad checksum; the shadow copy (pgno 24) is intact. Default: refused. With AllowShadowCatalogFallback: read from the shadow and reported."
+    },
+    "patches": [
+      {
+        "offset": 20736,
+        "bytes": "A5"
+      },
+      {
+        "offset": 20739,
+        "bytes": "3F"
+      },
+      {
+        "offset": 20742,
+        "bytes": "77"
+      },
+      {
+        "offset": 20745,
+        "bytes": "01"
+      },
+      {
+        "offset": 20748,
+        "bytes": "FE"
+      },
+      {
+        "offset": 20751,
+        "bytes": "81"
+      },
+      {
+        "offset": 20754,
+        "bytes": "12"
+      }
+    ]
+  },
+  {
+    "name": "review_ver_major1567_refused_p4096",
+    "base": "review_values_p4096",
+    "readsLikeBase": false,
+    "regress": {
+      "expectError": "EseUnsupportedException",
+      "note": "engine refuses"
+    },
+    "patches": [
+      {
+        "offset": 0,
+        "bytes": "55"
+      },
+      {
+        "offset": 8,
+        "bytes": "1F"
+      },
+      {
+        "offset": 4096,
+        "bytes": "55"
+      },
+      {
+        "offset": 4104,
+        "bytes": "1F"
+      }
+    ]
+  },
+  {
+    "name": "review_ver_major1569_refused_p4096",
+    "base": "review_values_p4096",
+    "readsLikeBase": false,
+    "regress": {
+      "expectError": "EseUnsupportedException",
+      "note": "engine refuses"
+    },
+    "patches": [
+      {
+        "offset": 0,
+        "bytes": "4771"
+      },
+      {
+        "offset": 8,
+        "bytes": "21"
+      },
+      {
+        "offset": 232,
+        "bytes": "0000"
+      },
+      {
+        "offset": 4096,
+        "bytes": "4771"
+      },
+      {
+        "offset": 4104,
+        "bytes": "21"
+      },
+      {
+        "offset": 4328,
+        "bytes": "0000"
+      }
+    ]
+  },
+  {
+    "name": "review_ver_u000_p4096",
+    "base": "review_values_p4096",
+    "readsLikeBase": true,
+    "regress": {},
+    "patches": [
+      {
+        "offset": 0,
+        "bytes": "4671"
+      },
+      {
+        "offset": 232,
+        "bytes": "0000"
+      },
+      {
+        "offset": 4096,
+        "bytes": "4671"
+      },
+      {
+        "offset": 4328,
+        "bytes": "0000"
+      }
+    ]
+  },
+  {
+    "name": "review_ver_u001_p4096",
+    "base": "review_values_p4096",
+    "readsLikeBase": true,
+    "regress": {},
+    "patches": [
+      {
+        "offset": 0,
+        "bytes": "4771"
+      },
+      {
+        "offset": 232,
+        "bytes": "0100"
+      },
+      {
+        "offset": 4096,
+        "bytes": "4771"
+      },
+      {
+        "offset": 4328,
+        "bytes": "0100"
+      }
+    ]
+  },
+  {
+    "name": "review_ver_u002_p4096",
+    "base": "review_values_p4096",
+    "readsLikeBase": true,
+    "regress": {},
+    "patches": [
+      {
+        "offset": 0,
+        "bytes": "4471"
+      },
+      {
+        "offset": 232,
+        "bytes": "0200"
+      },
+      {
+        "offset": 4096,
+        "bytes": "4471"
+      },
+      {
+        "offset": 4328,
+        "bytes": "0200"
+      }
+    ]
+  },
+  {
+    "name": "review_ver_u016_refused_p16384",
+    "base": "review_values_p16384",
+    "readsLikeBase": false,
+    "regress": {
+      "expectError": "EseUnsupportedException",
+      "note": "engine refuses"
+    },
+    "patches": [
+      {
+        "offset": 0,
+        "bytes": "F51E"
+      },
+      {
+        "offset": 232,
+        "bytes": "1000"
+      },
+      {
+        "offset": 16384,
+        "bytes": "F51E"
+      },
+      {
+        "offset": 16616,
+        "bytes": "1000"
+      }
+    ]
+  },
+  {
+    "name": "review_ver_u017_p16384",
+    "base": "review_values_p16384",
+    "readsLikeBase": true,
+    "regress": {},
+    "patches": [
+      {
+        "offset": 0,
+        "bytes": "F41E"
+      },
+      {
+        "offset": 232,
+        "bytes": "1100"
+      },
+      {
+        "offset": 16384,
+        "bytes": "F41E"
+      },
+      {
+        "offset": 16616,
+        "bytes": "1100"
+      }
+    ]
+  },
+  {
+    "name": "review_ver_u019_p4096",
+    "base": "review_values_p4096",
+    "readsLikeBase": true,
+    "regress": {},
+    "patches": [
+      {
+        "offset": 0,
+        "bytes": "5571"
+      },
+      {
+        "offset": 232,
+        "bytes": "1300"
+      },
+      {
+        "offset": 4096,
+        "bytes": "5571"
+      },
+      {
+        "offset": 4328,
+        "bytes": "1300"
+      }
+    ]
+  },
+  {
+    "name": "review_ver_u020_p4096",
+    "base": "review_values_p4096",
+    "readsLikeBase": true,
+    "regress": {},
+    "patches": [
+      {
+        "offset": 0,
+        "bytes": "5271"
+      },
+      {
+        "offset": 232,
+        "bytes": "1400"
+      },
+      {
+        "offset": 4096,
+        "bytes": "5271"
+      },
+      {
+        "offset": 4328,
+        "bytes": "1400"
+      }
+    ]
+  },
+  {
+    "name": "review_ver_u220_p4096",
+    "base": "review_values_p4096",
+    "readsLikeBase": true,
+    "regress": {},
+    "patches": [
+      {
+        "offset": 0,
+        "bytes": "9A71"
+      },
+      {
+        "offset": 232,
+        "bytes": "DC00"
+      },
+      {
+        "offset": 4096,
+        "bytes": "9A71"
+      },
+      {
+        "offset": 4328,
+        "bytes": "DC00"
+      }
+    ]
+  },
+  {
+    "name": "review_ver_u301_refused_p4096",
+    "base": "review_values_p4096",
+    "readsLikeBase": false,
+    "regress": {
+      "expectError": "EseUnsupportedException",
+      "note": "engine refuses"
+    },
+    "patches": [
+      {
+        "offset": 0,
+        "bytes": "6B"
+      },
+      {
+        "offset": 232,
+        "bytes": "2D"
+      },
+      {
+        "offset": 4096,
+        "bytes": "6B"
+      },
+      {
+        "offset": 4328,
+        "bytes": "2D"
+      }
+    ]
+  },
+  {
+    "name": "review_ver_u400_refused_p4096",
+    "base": "review_values_p4096",
+    "readsLikeBase": false,
+    "regress": {
+      "expectError": "EseUnsupportedException",
+      "note": "engine refuses"
+    },
+    "patches": [
+      {
+        "offset": 0,
+        "bytes": "D6"
+      },
+      {
+        "offset": 232,
+        "bytes": "90"
+      },
+      {
+        "offset": 4096,
+        "bytes": "D6"
+      },
+      {
+        "offset": 4328,
+        "bytes": "90"
+      }
+    ]
+  }
+]

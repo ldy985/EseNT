@@ -1,0 +1,50 @@
+# Plan
+
+Where the project stands and what is open. Evidence for every "done" item is in `RESULTS.md` (latest section last);
+places where the specification was wrong or silent are in `SPEC_GAPS.md`; what no sample verifies is in
+`spec\UNVERIFIED.md`.
+
+## Done
+
+| Step | State | Evidence |
+|---|---|---|
+| Clean databases: pages, B-trees, catalog, records, long values, compression, all page sizes | done | RESULTS 10, 11 |
+| Dirty databases: log reading, replay, undo | done | RESULTS 10, 18 |
+| Index keys and Windows sort keys, lookups by key | done | RESULTS 13 to 15 |
+| Production API: contexts over streams, streaming long values, options | done | RESULTS 12 |
+| Test project on engine-written data, explicit sweeps, golden outputs | done | RESULTS 16 |
+| Native structures, span layer, `Try*` lookups, `ILogger` | done | RESULTS 17 |
+| Log records as native structures | done | RESULTS 18 |
+| Repository layout: `EseNT.*` projects, `docs\`, `samples\`, `EseNT.Testing`, one dataset variable, git | done | RESULTS 19 |
+
+## Open
+
+Against the coding guidelines:
+
+- **Versioned structures as unions.** Not applied. Candidates to examine: `LvRoot` (LVROOT 8 bytes, LVROOT2 9 bytes),
+  `PageHeader` / `PageHeader2` (by page size, not by version), `LrCreateDb` (version fields present by flag),
+  `LrConvertFdpObsolete` / `LrConvertFdp`. Needs `LangVersion preview` for C# unions.
+- **Console tool.** `EseNT.Cli` writes plain text and parses its own arguments; the guidelines ask for Spectre.Console
+  and Spectre.Console.Cli, and Humanizer for byte sizes. Its text output is part of the golden baseline, so the baseline
+  has to be re-recorded with that change.
+- **Row values allocate.** There is no span accessor for a column value; the span layer is `Node`, `BTreeCursor` and
+  decompression.
+- **Benchmarks.** No BenchmarkDotNet project yet.
+- **Tables.** `LogRecordTable` and the record size rules are written by hand from `logapi.hxx`, not generated from an
+  exported table.
+- **Folders inside the library.** Enum and flag files sit in their area folders (`Log\`, `Pages\`, `Schema\`,
+  `Storage\`); there is no top-level `Enums\`, `Abstractions\` or `Generated\`, and no `Internal\` subfolders.
+- **Project files.** `EseNT.Cli.csproj` also sets OutputType, IsPackable and the AOT / trim switches.
+- **Sweeps without a dataset.** The explicit sweep tests fail when `ESENT_DATASET` is not set; the guidelines ask for a
+  skip. They fail on purpose (a sweep must not pass without reading anything).
+- **Test project per library.** `EseNT.Cli` has no `EseNT.Cli.Tests`; its dump and compare code is exercised through
+  `EseNT.Testing` by `EseNT.Core.Tests`.
+
+Untested by any fixture:
+
+- `LrDetachDb`, `LrEmptyTree` with `EmptyPage`; the refusal of a log record shorter than its fixed part.
+- The DBFILEHDR backup, repair, scrub and revert fields; LVROOT2; the other rows of `spec\UNVERIFIED.md`.
+- Real databases were all clean-shutdown: replay has only been run on generated dirty samples.
+
+Outside this repository (dataset folder): `review\ReplayLab` builds against the old `EseReader` names and needs the
+`EseNT.Core` namespaces before it can run against this library again; `review\Fuzz` and `review\Targeted` likewise.

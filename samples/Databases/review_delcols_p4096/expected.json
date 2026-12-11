@@ -1,0 +1,362 @@
+{
+  "pageSize": 4096,
+  "state": "clean",
+  "note": "Written by review\\Gen2 from the ESE API (raw bytes via JetRetrieveColumn; no reader code involved). DateTime = {bits: the 8 stored bytes as an IEEE-754 double bit pattern, 16 hex digits; iso: informational}. Doubles/floats: JSON number when finite and not -0, else {bits}. Text: JSON string when exact and well-formed UTF-16; {utf16le: hex} for ill-formed UTF-16; {cp, hex} when the code page cannot represent the bytes. Multi-valued = arrays. Deleted columns are not listed (the engine API hides them).",
+  "tables": {
+    "EvF": {
+      "columns": [
+        {
+          "name": "Id",
+          "columnid": 1,
+          "coltyp": 4,
+          "coltypName": "Long",
+          "cbMax": 4,
+          "grbit": 5,
+          "grbitNames": "ColumnFixed, ColumnNotNULL",
+          "cp": 0
+        },
+        {
+          "name": "A",
+          "columnid": 2,
+          "coltyp": 4,
+          "coltypName": "Long",
+          "cbMax": 4,
+          "grbit": 1,
+          "grbitNames": "ColumnFixed",
+          "cp": 0
+        },
+        {
+          "name": "C",
+          "columnid": 4,
+          "coltyp": 4,
+          "coltypName": "Long",
+          "cbMax": 4,
+          "grbit": 1,
+          "grbitNames": "ColumnFixed",
+          "cp": 0
+        },
+        {
+          "name": "Name",
+          "columnid": 128,
+          "coltyp": 10,
+          "coltypName": "Text",
+          "cbMax": 255,
+          "grbit": 0,
+          "grbitNames": "None",
+          "cp": 1200
+        }
+      ],
+      "indexes": [
+        {
+          "name": "primary",
+          "flags": "IndexUnique, IndexPrimary",
+          "key": "\u002BId",
+          "segments": [
+            {
+              "column": "Id",
+              "ascending": true
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "Id": 1,
+          "A": 101,
+          "C": 301,
+          "Name": "n1"
+        },
+        {
+          "Id": 2,
+          "A": 102,
+          "C": 302,
+          "Name": "n2"
+        },
+        {
+          "Id": 3,
+          "A": 103,
+          "C": 303,
+          "Name": "n3"
+        },
+        {
+          "Id": 4,
+          "A": 104,
+          "C": 304,
+          "Name": "n4"
+        },
+        {
+          "Id": 5,
+          "A": 105,
+          "C": 305,
+          "Name": "n5"
+        },
+        {
+          "Id": 6,
+          "A": 106,
+          "C": 306,
+          "Name": "n6"
+        },
+        {
+          "Id": 7,
+          "A": 107,
+          "C": 307,
+          "Name": "n7"
+        },
+        {
+          "Id": 8,
+          "A": 108,
+          "C": 308,
+          "Name": "n8"
+        },
+        {
+          "Id": 9,
+          "A": 109,
+          "C": 309,
+          "Name": "n9"
+        }
+      ]
+    },
+    "EvFLast": {
+      "columns": [
+        {
+          "name": "Id",
+          "columnid": 1,
+          "coltyp": 4,
+          "coltypName": "Long",
+          "cbMax": 4,
+          "grbit": 5,
+          "grbitNames": "ColumnFixed, ColumnNotNULL",
+          "cp": 0
+        },
+        {
+          "name": "A",
+          "columnid": 2,
+          "coltyp": 4,
+          "coltypName": "Long",
+          "cbMax": 4,
+          "grbit": 1,
+          "grbitNames": "ColumnFixed",
+          "cp": 0
+        }
+      ],
+      "indexes": [
+        {
+          "name": "primary",
+          "flags": "IndexUnique, IndexPrimary",
+          "key": "\u002BId",
+          "segments": [
+            {
+              "column": "Id",
+              "ascending": true
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "Id": 1,
+          "A": 11
+        },
+        {
+          "Id": 2,
+          "A": 12
+        },
+        {
+          "Id": 3,
+          "A": 13
+        },
+        {
+          "Id": 4,
+          "A": 14
+        }
+      ]
+    },
+    "EvT": {
+      "columns": [
+        {
+          "name": "Id",
+          "columnid": 1,
+          "coltyp": 4,
+          "coltypName": "Long",
+          "cbMax": 4,
+          "grbit": 5,
+          "grbitNames": "ColumnFixed, ColumnNotNULL",
+          "cp": 0
+        },
+        {
+          "name": "T4",
+          "columnid": 259,
+          "coltyp": 4,
+          "coltypName": "Long",
+          "cbMax": 4,
+          "grbit": 2,
+          "grbitNames": "ColumnTagged",
+          "cp": 0
+        }
+      ],
+      "indexes": [
+        {
+          "name": "primary",
+          "flags": "IndexUnique, IndexPrimary",
+          "key": "\u002BId",
+          "segments": [
+            {
+              "column": "Id",
+              "ascending": true
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "Id": 1,
+          "T4": 4001
+        },
+        {
+          "Id": 2,
+          "T4": 4002
+        },
+        {
+          "Id": 3,
+          "T4": 4003
+        },
+        {
+          "Id": 4,
+          "T4": 4004
+        },
+        {
+          "Id": 5,
+          "T4": 4005
+        },
+        {
+          "Id": 6,
+          "T4": 4006
+        }
+      ]
+    },
+    "EvV": {
+      "columns": [
+        {
+          "name": "Id",
+          "columnid": 1,
+          "coltyp": 4,
+          "coltypName": "Long",
+          "cbMax": 4,
+          "grbit": 5,
+          "grbitNames": "ColumnFixed, ColumnNotNULL",
+          "cp": 0
+        },
+        {
+          "name": "V2",
+          "columnid": 129,
+          "coltyp": 10,
+          "coltypName": "Text",
+          "cbMax": 255,
+          "grbit": 0,
+          "grbitNames": "None",
+          "cp": 1200
+        }
+      ],
+      "indexes": [
+        {
+          "name": "primary",
+          "flags": "IndexUnique, IndexPrimary",
+          "key": "\u002BId",
+          "segments": [
+            {
+              "column": "Id",
+              "ascending": true
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "Id": 1,
+          "V2": "two1"
+        },
+        {
+          "Id": 2,
+          "V2": "two2"
+        },
+        {
+          "Id": 3,
+          "V2": "two3"
+        },
+        {
+          "Id": 4,
+          "V2": "two4"
+        }
+      ]
+    },
+    "EvVLast": {
+      "columns": [
+        {
+          "name": "Id",
+          "columnid": 1,
+          "coltyp": 4,
+          "coltypName": "Long",
+          "cbMax": 4,
+          "grbit": 5,
+          "grbitNames": "ColumnFixed, ColumnNotNULL",
+          "cp": 0
+        },
+        {
+          "name": "V1",
+          "columnid": 128,
+          "coltyp": 10,
+          "coltypName": "Text",
+          "cbMax": 255,
+          "grbit": 0,
+          "grbitNames": "None",
+          "cp": 1200
+        },
+        {
+          "name": "V2",
+          "columnid": 129,
+          "coltyp": 10,
+          "coltypName": "Text",
+          "cbMax": 255,
+          "grbit": 0,
+          "grbitNames": "None",
+          "cp": 1200
+        }
+      ],
+      "indexes": [
+        {
+          "name": "primary",
+          "flags": "IndexUnique, IndexPrimary",
+          "key": "\u002BId",
+          "segments": [
+            {
+              "column": "Id",
+              "ascending": true
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "Id": 1,
+          "V1": "one1",
+          "V2": "two1"
+        },
+        {
+          "Id": 2,
+          "V1": "one2",
+          "V2": "two2"
+        },
+        {
+          "Id": 3,
+          "V1": "one3",
+          "V2": "two3"
+        },
+        {
+          "Id": 4,
+          "V1": "one4",
+          "V2": "two4"
+        }
+      ]
+    }
+  }
+}
