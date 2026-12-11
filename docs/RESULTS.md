@@ -1091,7 +1091,8 @@ Result: build 0 warnings, 0 errors; `tools\Invoke-Gates.ps1 -Dataset <folder>` r
 gate run on this repository itself. The namespace change was being made while that gate ran, so the gate may have
 built the tree before it; on the committed tree with the new namespaces the build (0 errors) and the default tests
 (259, 252 passed, 7 explicit) were run, the sweeps were not repeated. The last four splits of the table were made
-after that commit: build 0 warnings, 0 errors.
+after that commit; the full gate was then run again on the tree with the new namespaces and all eight splits:
+`GATES OK` (default tests 259, 252 passed, 7 explicit; the 7 sweeps passed, the golden test included).
 
 Largest files now: `RedoEngine.Split.cs` (595 lines), `EseSortTable.Builder.cs` (592, one nested type),
 `DatabaseHeader.cs` (560, one structure).
