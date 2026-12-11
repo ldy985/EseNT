@@ -1,7 +1,8 @@
 using System.Buffers.Binary;
 using System.Numerics;
+using EseNT.Core.Pages;
 
-namespace EseNT.Core;
+namespace EseNT.Core.Storage;
 
 /// <summary>
 /// Checksums for database headers and pages.

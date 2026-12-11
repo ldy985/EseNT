@@ -1,4 +1,4 @@
-namespace EseNT.Core;
+namespace EseNT.Core.Storage;
 
 /// <summary>BKINFOTYPE (daedef.hxx:2887-2894, the enum inside DBFILEHDR): kind of the backup a BKINFO describes.</summary>
 public enum BkInfoType : uint

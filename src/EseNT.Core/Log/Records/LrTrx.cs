@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// Common start of the transaction records, LRTRX_ (logapi.hxx:1362): 3 bytes. Refresh (lrtyp 10) is read with it.

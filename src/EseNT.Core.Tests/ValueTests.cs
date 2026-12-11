@@ -1,4 +1,5 @@
 using EseNT.Core.Log;
+using EseNT.Core.Records;
 
 namespace EseNT.Core.Tests;
 

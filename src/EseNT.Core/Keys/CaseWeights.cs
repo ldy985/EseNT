@@ -1,4 +1,4 @@
-namespace EseNT.Core;
+namespace EseNT.Core.Keys;
 
 /// <summary>
 /// The case weight (CW), byte 3 of a 4-byte weight entry in SortDefault.nls (AW, SM, DW, CW). Bit meanings from kernel32

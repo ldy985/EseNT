@@ -1,4 +1,4 @@
-namespace EseNT.Core;
+namespace EseNT.Core.Storage;
 
 /// <summary>ShadowedHeaderStatus (_osu\fileu.hxx:12-18): which of the two header copies were valid when the header was read.</summary>
 public enum ShadowedHeaderStatus

@@ -1,6 +1,10 @@
 ﻿using System.Buffers.Binary;
+using EseNT.Core.Diagnostics;
+using EseNT.Core.Exceptions;
+using EseNT.Core.Pages;
+using EseNT.Core.Schema;
 
-namespace EseNT.Core;
+namespace EseNT.Core.Records;
 
 /// <summary>Read-only seekable stream over one separated long value; reads chunk by chunk (longvalue.md 4.4).</summary>
 internal sealed class EseLongValueStream : Stream
@@ -36,7 +40,7 @@ internal sealed class EseLongValueStream : Stream
 
         _chunkKey = new byte[lidKey.Length + 4];
         lidKey.CopyTo(_chunkKey, 0);
-        db.Logger.LongValueStreamOpened();
+        Diagnostics.EseLog.LongValueStreamOpened(db.Logger);
     }
 
     public override bool CanRead => true;

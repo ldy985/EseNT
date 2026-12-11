@@ -1,4 +1,4 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Records;
 
 /// <summary>
 /// Flag bits in the offset word of a TAGFLD (the offset is masked with 0x1fff on small and 0x7fff on large pages, tagfld.hxx:181-183,

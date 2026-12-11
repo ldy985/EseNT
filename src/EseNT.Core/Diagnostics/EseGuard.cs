@@ -1,4 +1,6 @@
-﻿namespace EseNT.Core;
+﻿using EseNT.Core.Exceptions;
+
+namespace EseNT.Core.Diagnostics;
 
 /// <summary>Converts unexpected exceptions raised while parsing file data into <see cref="EseCorruptException"/>.</summary>
 internal static class EseGuard

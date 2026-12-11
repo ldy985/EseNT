@@ -1,4 +1,4 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Schema;
 
 /// <summary>JET_bitObject* flags of a table record (the catalog Flags column; published\inc\jethdr.w:1002-1010).</summary>
 [Flags]

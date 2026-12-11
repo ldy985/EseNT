@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
+using EseNT.Core.Exceptions;
 
-namespace EseNT.Core;
+namespace EseNT.Core.Keys;
 
 /// <summary>
 /// The Windows sorting weight table (<c>%SystemRoot%\Globalization\Sorting\SortDefault.nls</c>), supplied by the caller,

@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
+using EseNT.Core.Exceptions;
 
-namespace EseNT.Core;
+namespace EseNT.Core.Records;
 
 /// <summary>
 /// Record header, REC::RECHDR (rec.hxx:296-301; record.md 2.1): 4 bytes at the start of every record.

@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
+using EseNT.Core.Exceptions;
 
-namespace EseNT.Core;
+namespace EseNT.Core.Records;
 
 /// <summary>
 /// Root node of a separated long value: LVROOT (8 bytes) or LVROOT2 (9 bytes), rec.hxx:235-253; longvalue.md 2.3.

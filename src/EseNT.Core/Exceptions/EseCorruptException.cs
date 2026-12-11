@@ -1,4 +1,4 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Exceptions;
 
 /// <summary>On-disk data violates the format (checksum, structure, reference) per the spec.</summary>
 public sealed class EseCorruptException : EseException

@@ -1,5 +1,10 @@
 using System.Buffers.Binary;
+using EseNT.Core.Exceptions;
 using EseNT.Core.Log;
+using EseNT.Core.Log.Records;
+using EseNT.Core.Pages;
+using EseNT.Core.Records;
+using EseNT.Core.Storage;
 using Microsoft.Extensions.Logging;
 
 namespace EseNT.Core.Redo;
@@ -708,7 +713,7 @@ internal sealed class RedoEngine
         if (_dbid is null && !_otherDbids.Contains(id) && _otherDbids.Count == 0)
         {
             _dbid = id;
-            _logger.ReplayDbidAssumed();
+            Diagnostics.EseLog.ReplayDbidAssumed(_logger);
         }
 
         if (id == _dbid)
@@ -718,7 +723,7 @@ internal sealed class RedoEngine
 
         if (_otherDbids.Contains(id))
         {
-            _logger.ReplayOtherDatabase();
+            Diagnostics.EseLog.ReplayOtherDatabase(_logger);
             return false;
         }
 
@@ -1099,7 +1104,7 @@ internal sealed class RedoEngine
     private byte[] DecodePreimageBytes(PreimageFlags preimageFlags, byte[] preimage, string where)
     {
         byte[] data = preimage;
-        _logger.ReplayPreimageDecoded((uint)preimageFlags & 0x3);
+        Diagnostics.EseLog.ReplayPreimageDecoded(_logger, (uint)preimageFlags & 0x3);
         if (preimageFlags.HasFlag(PreimageFlags.Xpress))
         {
             data = EseCompression.Decompress(data);
@@ -1562,7 +1567,7 @@ internal sealed class RedoEngine
             }
         }
 
-        _logger.ReplayMerge2((byte)leaf.MergeType);
+        Diagnostics.EseLog.ReplayMerge2(_logger, (byte)leaf.MergeType);
 
         // Partial merges (PartialRight 3, PartialLeft 6): nodes from ilineMerge (right) or up to it (left) move to the sibling; the source
         // keeps the rest and is not emptied; the leaf carries no flags (0x0; the key change is in the parent) and there is no sibling fix-up (bt.cxx 16266-16300, 17089,

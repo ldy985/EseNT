@@ -1,6 +1,9 @@
 ﻿using System.Buffers.Binary;
+using EseNT.Core.Diagnostics;
+using EseNT.Core.Exceptions;
+using EseNT.Core.Schema;
 
-namespace EseNT.Core;
+namespace EseNT.Core.Records;
 
 /// <summary>
 /// A long value stored outside its record (in the table's long-value tree), not yet read. Valid as long as the

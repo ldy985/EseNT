@@ -1,4 +1,4 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Pages;
 
 /// <summary>SPACE_HEADER flag byte (src\inc\space.hxx:26-28).</summary>
 [Flags]

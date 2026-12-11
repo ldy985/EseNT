@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
+using EseNT.Core.Storage;
 
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// AttachDB (lrtyp 15), LRATTACHDB (logapi.hxx:1696): 75 bytes, then the path.

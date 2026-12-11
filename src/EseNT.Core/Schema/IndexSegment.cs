@@ -1,4 +1,4 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Schema;
 
 /// <summary>One segment of an index key (catalog.md 2.5a, 4.3).</summary>
 /// <param name="ColumnId">Column id (template bit 0x80000000 may be set).</param>

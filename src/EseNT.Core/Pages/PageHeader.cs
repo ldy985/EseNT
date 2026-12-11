@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
+using EseNT.Core.Exceptions;
 
-namespace EseNT.Core;
+namespace EseNT.Core.Pages;
 
 /// <summary>
 /// Page header of a small page (2K to 8K), PGHDR (cpage.hxx; page.md 2.1): 40 bytes, packed, little-endian. It is also the first

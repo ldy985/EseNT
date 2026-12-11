@@ -1,6 +1,4 @@
-using System.Collections.Concurrent;
-
-namespace EseNT.Core;
+namespace EseNT.Core.Exceptions;
 
 /// <summary>Base class for all reader errors.</summary>
 public class EseException : Exception

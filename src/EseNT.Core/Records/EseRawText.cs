@@ -1,4 +1,6 @@
-﻿namespace EseNT.Core;
+﻿using EseNT.Core.Schema;
+
+namespace EseNT.Core.Records;
 
 /// <summary>
 /// Text that cannot be represented exactly as a .NET string: bytes of a code page the engine does not create (anything but

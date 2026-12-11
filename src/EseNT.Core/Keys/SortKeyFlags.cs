@@ -1,4 +1,4 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Keys;
 
 /// <summary>
 /// The dwMapFlags of LCMapStringEx (winnls.h), every value. An index stores its flags in the catalog (LCMapFlags); only

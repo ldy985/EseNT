@@ -1,4 +1,4 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Records;
 
 /// <summary>Header byte of a tagged column value (TAGFLD_HEADER, src\inc\tagfld.hxx:46-53).</summary>
 [Flags]

@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace EseNT.Core;
+namespace EseNT.Core.Records;
 
 /// <summary>
 /// Entry of a record's tagged-column array, TAGFLD (tagfld.hxx:174-246; record.md 2.6): 4 bytes.

@@ -1,4 +1,4 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Schema;
 
 /// <summary>Code page of a text column (the catalog PagesOrLocale cell; FIELD.cp is a USHORT, src\inc\tdb.hxx:322). Other values can be stored; only these are created by the engine.</summary>
 public enum CodePage : ushort

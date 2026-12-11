@@ -1,4 +1,4 @@
-namespace EseNT.Core;
+namespace EseNT.Core.Storage;
 
 // Enumerations and flag sets of the on-disk format. Every name and value comes from the engine source under
 // ref\ese-src\dev\ese (src\inc = headers, published\inc = public headers); the file:line of each set is in its summary and the native

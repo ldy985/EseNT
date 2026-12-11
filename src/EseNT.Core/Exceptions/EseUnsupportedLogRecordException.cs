@@ -1,4 +1,4 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Exceptions;
 
 /// <summary>
 /// A log record whose redo this reader does not implement (fail closed, RESULTS.md classification table). The replay

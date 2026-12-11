@@ -1,4 +1,4 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Schema;
 
 /// <summary>JET_bitColumn* column grbit (published\inc\jethdr.w:4550-4583).</summary>
 [Flags]

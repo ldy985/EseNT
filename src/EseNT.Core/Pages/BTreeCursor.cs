@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
+using EseNT.Core.Diagnostics;
+using EseNT.Core.Exceptions;
 
-namespace EseNT.Core;
+namespace EseNT.Core.Pages;
 
 /// <summary>
 /// Forward cursor over a B+tree: leftmost-leaf scan via the pgnoNext sibling chain, and seek by key.

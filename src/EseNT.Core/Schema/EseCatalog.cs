@@ -1,6 +1,11 @@
 using System.Buffers.Binary;
+using EseNT.Core.Exceptions;
+using EseNT.Core.Keys;
+using EseNT.Core.Pages;
+using EseNT.Core.Records;
+using EseNT.Core.Storage;
 
-namespace EseNT.Core;
+namespace EseNT.Core.Schema;
 
 /// <summary>
 /// Catalog bootstrap from a bare file. Spec: catalog.md 1 (roots: MSysObjects pgno 4 / objid 2, shadow pgno 24 / objid 3),
@@ -316,12 +321,12 @@ internal static class EseCatalog
                     break;
 
                 case (long)SysObj.Callback:
-                    db.Logger.CatalogCallbackIgnored();
+                    Diagnostics.EseLog.CatalogCallbackIgnored(db.Logger);
                     break;
 
                 case (long)SysObj.SlvAvailObsolete:
                 case (long)SysObj.SlvOwnerMapObsolete:
-                    db.Logger.CatalogSlvIgnored(); // cat.hxx:34-35 obsolete sysobj types
+                    Diagnostics.EseLog.CatalogSlvIgnored(db.Logger); // cat.hxx:34-35 obsolete sysobj types
                     break;
 
                 default:
@@ -409,7 +414,7 @@ internal static class EseCatalog
             if (template.Columns.Any(tc => !tc.FieldFlags.HasFlag(FieldFlags.TemplateColumnEse98)))
             {
                 t.IsEse97Derived = true;
-                db.Logger.CatalogEse97Derived();
+                Diagnostics.EseLog.CatalogEse97Derived(db.Logger);
             }
 
             foreach (var tc in template.Columns)

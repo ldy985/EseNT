@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// FlagInsert (lrtyp 30), LRFLAGINSERT (logapi.hxx:662): 48 bytes, then the key and the data.

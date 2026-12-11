@@ -1,4 +1,4 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Pages;
 
 /// <summary>
 /// A node read from a tag: the engine's KEYDATAFLAGS (node.hxx; btree.md 2.1, 4.1). The key is the first

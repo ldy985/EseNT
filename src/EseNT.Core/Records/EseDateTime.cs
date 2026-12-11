@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace EseNT.Core;
+namespace EseNT.Core.Records;
 
 /// <summary>
 /// A JET_coltypDateTime value exactly as stored: the 8 bytes are an IEEE-754 double (an OLE Automation date: days since

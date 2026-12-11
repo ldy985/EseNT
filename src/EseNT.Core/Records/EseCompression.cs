@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
+using EseNT.Core.Exceptions;
 
-namespace EseNT.Core;
+namespace EseNT.Core.Records;
 
 /// <summary>
 /// Decompression of stored compressed values and LV chunks. Spec: compression.md 2.1 (stored form), 2.2 (7-bit header

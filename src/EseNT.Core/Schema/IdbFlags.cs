@@ -1,4 +1,4 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Schema;
 
 /// <summary>IDB flags persisted in the low word of the catalog Flags column of an index record (IDBFLAG is a USHORT, src\inc\idb.hxx:5; fidb*, idb.hxx:7-26).</summary>
 [Flags]

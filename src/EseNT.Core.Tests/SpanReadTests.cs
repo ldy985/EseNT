@@ -1,4 +1,10 @@
 using EseNT.Cli;
+using EseNT.Core.Diagnostics;
+using EseNT.Core.Exceptions;
+using EseNT.Core.Pages;
+using EseNT.Core.Records;
+using EseNT.Core.Schema;
+using EseNT.Core.Storage;
 
 namespace EseNT.Core.Tests;
 

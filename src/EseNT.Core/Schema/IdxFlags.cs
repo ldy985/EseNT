@@ -1,4 +1,4 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Schema;
 
 /// <summary>Extended index flags, the high word of the catalog Flags column of an index record (IDXFLAG is a USHORT, src\inc\idb.hxx:66; fIDX*, idb.hxx:71-74).</summary>
 [Flags]

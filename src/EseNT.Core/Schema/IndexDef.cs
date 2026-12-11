@@ -1,4 +1,6 @@
-﻿namespace EseNT.Core;
+﻿using EseNT.Core.Keys;
+
+namespace EseNT.Core.Schema;
 
 /// <summary>Index definition from the catalog (catalog.md 2.5).</summary>
 public sealed class IndexDef

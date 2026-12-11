@@ -1,8 +1,10 @@
 using System.Buffers;
 using System.Buffers.Binary;
 using System.Text;
+using EseNT.Core.Exceptions;
+using EseNT.Core.Schema;
 
-namespace EseNT.Core;
+namespace EseNT.Core.Records;
 
 /// <summary>
 /// Decodes a data record (leaf node data of a primary index) into column values.

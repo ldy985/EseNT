@@ -1,7 +1,8 @@
 using System.Buffers.Binary;
+using EseNT.Core.Exceptions;
 using EseNT.Core.Log;
 
-namespace EseNT.Core;
+namespace EseNT.Core.Storage;
 
 /// <summary>
 /// Database file header, DBFILEHDR (daedef.hxx:2785-3054), 748 bytes, packed, little-endian. Each property names its field and

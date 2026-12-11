@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// EmptyTree (lrtyp 48), LREMPTYTREE (logapi.hxx:1037): 46 bytes, then the list of emptied pages.

@@ -1,3 +1,5 @@
+using EseNT.Core.Storage;
+
 namespace EseNT.Core.Tests;
 
 /// <summary>

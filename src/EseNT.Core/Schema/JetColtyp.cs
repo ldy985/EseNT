@@ -1,4 +1,4 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Schema;
 
 /// <summary>JET_coltyp values (published/inc/jethdr.w:5451-5501, checked against the header: Nil 0 .. UnsignedLongLong 18; catalog.md 2.4, record.md 3.1). The native type is JET_COLTYP, an unsigned long (jethdr.w:114).</summary>
 public enum JetColtyp : uint

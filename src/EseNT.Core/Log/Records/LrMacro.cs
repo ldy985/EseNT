@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// MacroBegin (lrtyp 11), LRMACROBEGIN (logapi.hxx:1474), and MacroCommit (12) and MacroAbort (13), LRMACROEND

@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using EseNT.Core.Log;
 
-namespace EseNT.Core;
+namespace EseNT.Core.Storage;
 
 /// <summary>
 /// BKINFO (daedef.hxx:2306-2312), 24 bytes, packed:

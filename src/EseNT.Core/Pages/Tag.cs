@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace EseNT.Core;
+namespace EseNT.Core.Pages;
 
 /// <summary>
 /// Tag array entry, CPAGE::TAG (cpage.hxx; page.md 2.3): 4 bytes. Tag <c>itag</c> is at <c>cbPage - 4 * (itag + 1)</c>.

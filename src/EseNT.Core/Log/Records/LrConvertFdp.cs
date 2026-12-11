@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
+using EseNT.Core.Pages;
 
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// ConvertFDP2 (lrtyp 58), LRCONVERTFDP (logapi.hxx:1320): 68 bytes.

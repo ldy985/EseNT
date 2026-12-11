@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
+using EseNT.Core.Pages;
 
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// One page of an EmptyTree record, EMPTYPAGE (btsplit.hxx:447): 16 bytes.

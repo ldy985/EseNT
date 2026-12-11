@@ -1,4 +1,4 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Schema;
 
 /// <summary>JET_bitIndex* index grbit (published\inc\jethdr.w:4677-4715).</summary>
 [Flags]

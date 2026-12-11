@@ -1,7 +1,8 @@
 ﻿using System.Collections.Concurrent;
+using EseNT.Core.Storage;
 using Microsoft.Extensions.Logging;
 
-namespace EseNT.Core;
+namespace EseNT.Core.Diagnostics;
 
 /// <summary>
 /// What opening and reading one database had to do beyond a plain read: pages corrected in memory, the catalog taken from

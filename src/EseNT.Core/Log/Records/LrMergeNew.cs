@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// Merge2 (lrtyp 63), LRMERGENEW (logapi.hxx:1012): 96 bytes, then the separator key and the page before image.

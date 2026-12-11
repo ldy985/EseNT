@@ -1,4 +1,4 @@
-namespace EseNT.Core;
+namespace EseNT.Core.Records;
 
 /// <summary>One entry of an index: the normalized index key and the primary key (bookmark) of the row it points to.</summary>
 /// <param name="Key">Normalized index key bytes (keys.md 2.1).</param>

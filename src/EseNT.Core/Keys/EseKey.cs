@@ -1,8 +1,11 @@
 ﻿using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
+using EseNT.Core.Exceptions;
+using EseNT.Core.Records;
+using EseNT.Core.Schema;
 
-namespace EseNT.Core;
+namespace EseNT.Core.Keys;
 
 /// <summary>
 /// Builds normalized index keys from typed values (keys.md 4.1), for <see cref="EseDatabase.TryFindRow"/>,

@@ -1,4 +1,6 @@
-﻿namespace EseNT.Core;
+﻿using EseNT.Core.Schema;
+
+namespace EseNT.Core.Records;
 
 /// <summary>One row of a table: primary key bytes and decoded column values in table column order.</summary>
 /// <param name="Table">Owning table.</param>

@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// ConvertFDP (lrtyp 26), LRCONVERTFDP_OBSOLETE (logapi.hxx:1300): 60 bytes. ConvertFDP2 (lrtyp 58) continues with

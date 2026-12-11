@@ -1,4 +1,6 @@
+using EseNT.Core.Exceptions;
 using EseNT.Core.Log;
+using EseNT.Core.Storage;
 using Microsoft.Extensions.Logging;
 
 namespace EseNT.Core.Redo;
@@ -34,12 +36,12 @@ internal static class ReplaySource
                 }
                 else
                 {
-                    log.ReplayCheckpointOtherSet();
+                    Diagnostics.EseLog.ReplayCheckpointOtherSet(log);
                 }
             }
             catch (EseCorruptException)
             {
-                log.ReplayCheckpointUnusable();
+                Diagnostics.EseLog.ReplayCheckpointUnusable(log);
             }
         }
 
@@ -75,7 +77,7 @@ internal static class ReplaySource
 
             baseName = sets[0].Base;
             start = new LgPos(sets[0].Log.Generations.Keys.Min(), 1, 0);
-            log.ReplayCheckpointMissing();
+            Diagnostics.EseLog.ReplayCheckpointMissing(log);
             if (start.Gen > gmin)
             {
                 throw new EseCorruptException(

@@ -1,6 +1,7 @@
+using EseNT.Core.Exceptions;
 using Microsoft.Win32.SafeHandles;
 
-namespace EseNT.Core;
+namespace EseNT.Core.Storage;
 
 /// <summary>
 /// One read-only part of a database set (the database file, a checkpoint file or a transaction log file) as a

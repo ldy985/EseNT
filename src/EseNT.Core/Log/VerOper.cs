@@ -1,4 +1,4 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Log;
 
 /// <summary>Version-store operation code (OPER, src\inc\ver.hxx:337; stored as a USHORT in LRUNDO/LRUNDOINFO le_oper, logapi.hxx:816, 840; operations ver.hxx:346-370).</summary>
 public enum VerOper : ushort

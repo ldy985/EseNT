@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// Insert (lrtyp 29), LRINSERT (logapi.hxx:637): 50 bytes, then the key prefix, the key suffix and the data.

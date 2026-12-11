@@ -1,4 +1,6 @@
-﻿namespace EseNT.Core;
+﻿using EseNT.Core.Schema;
+
+namespace EseNT.Core.Records;
 
 /// <summary>Conversions behind <see cref="Row.Get{T}(string)"/>.</summary>
 internal static class RowValue

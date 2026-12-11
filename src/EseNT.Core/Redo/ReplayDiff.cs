@@ -1,3 +1,4 @@
+using EseNT.Core.Exceptions;
 using EseNT.Core.Log;
 
 namespace EseNT.Core.Redo;

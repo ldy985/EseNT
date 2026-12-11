@@ -1,4 +1,4 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Schema;
 
 /// <summary>Flag byte of one IDXSEG of an index key (src\inc\daedef.hxx:710-712).</summary>
 [Flags]

@@ -1,4 +1,4 @@
-namespace EseNT.Core;
+namespace EseNT.Core.Storage;
 
 /// <summary>
 /// LOGTIME (daedef.hxx:2209-2230), 8 bytes, packed:

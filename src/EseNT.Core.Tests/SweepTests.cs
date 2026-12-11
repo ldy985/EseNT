@@ -1,3 +1,4 @@
+using EseNT.Core.Exceptions;
 using static EseNT.Cli.Program;
 
 namespace EseNT.Core.Tests;

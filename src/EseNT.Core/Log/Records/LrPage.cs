@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// Common start of every page-oriented log record, LRPAGE_ (logapi.hxx:376): 32 bytes.

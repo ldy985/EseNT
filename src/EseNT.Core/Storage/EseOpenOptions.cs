@@ -1,6 +1,8 @@
+using EseNT.Core.Diagnostics;
+using EseNT.Core.Exceptions;
 using Microsoft.Extensions.Logging;
 
-namespace EseNT.Core;
+namespace EseNT.Core.Storage;
 
 /// <summary>
 /// Options for opening a database. The defaults are the strict ones: the reader behaves like an engine that is

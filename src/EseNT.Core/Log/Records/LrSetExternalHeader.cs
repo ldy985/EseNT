@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// SetExternalHeader (lrtyp 38), LRSETEXTERNALHEADER (logapi.hxx:855): 46 bytes, then the new external header.

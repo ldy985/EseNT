@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
+using EseNT.Core.Storage;
 
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// CreateDB (lrtyp 14), LRCREATEDB (logapi.hxx:1608): 43 bytes, then an optional VersionInfo and the path.

@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
+using EseNT.Core.Pages;
 
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// Common part of the split records, LRSPLIT_ (logapi.hxx:873): 102 bytes. Split2 (lrtyp 62) continues with

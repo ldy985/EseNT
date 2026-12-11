@@ -1,4 +1,6 @@
-﻿namespace EseNT.Core;
+﻿using EseNT.Core.Storage;
+
+namespace EseNT.Core.Exceptions;
 
 /// <summary>The database is not in clean-shutdown state. Recovery (log replay) is not implemented.</summary>
 public sealed class EseDirtyDatabaseException : EseException

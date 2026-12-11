@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// Common part of the merge records, LRMERGE_ (logapi.hxx:954): 88 bytes. Merge2 (lrtyp 63) continues with

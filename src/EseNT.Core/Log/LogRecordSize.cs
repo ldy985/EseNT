@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using EseNT.Core.Exceptions;
+using EseNT.Core.Log.Records;
 
 namespace EseNT.Core.Log;
 

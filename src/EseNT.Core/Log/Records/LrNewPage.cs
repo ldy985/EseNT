@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// NewPage (lrtyp 95), LRNEWPAGE (logapi.hxx:1055): 20 bytes. It has no LRPAGE_ start.

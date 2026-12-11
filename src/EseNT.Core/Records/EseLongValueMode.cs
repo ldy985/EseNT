@@ -1,6 +1,6 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Records;
 
-/// <summary>How separated long values are returned by <see cref="EseDatabase.ReadRows(TableDef, EseReadOptions)"/>.</summary>
+/// <summary>How separated long values are returned by <see cref="EseDatabase.ReadRows(EseNT.Core.Schema.TableDef,EseNT.Core.EseReadOptions)"/>.</summary>
 public enum EseLongValueMode
 {
     /// <summary>

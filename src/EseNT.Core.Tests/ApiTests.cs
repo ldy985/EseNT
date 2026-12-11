@@ -1,3 +1,8 @@
+using EseNT.Core.Exceptions;
+using EseNT.Core.Keys;
+using EseNT.Core.Records;
+using EseNT.Core.Schema;
+
 namespace EseNT.Core.Tests;
 
 /// <summary>The public reading API on one sample database and on the database with engine-written Unicode and typed index keys.</summary>

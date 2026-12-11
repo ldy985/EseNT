@@ -1,4 +1,4 @@
-namespace EseNT.Core;
+namespace EseNT.Core.Storage;
 
 /// <summary>
 /// DBFILEHDR m_ulDbFlags (offset 0x0D0, daedef.hxx:2765-2777, 2831). The engine addresses it as m_rgbDbFlags[4]: byte 0 holds the

@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace EseNT.Core;
+namespace EseNT.Core.Diagnostics;
 
 /// <summary>
 /// The library's log messages, source generated. Trace: one message per unit read (page, log sector, long value), named

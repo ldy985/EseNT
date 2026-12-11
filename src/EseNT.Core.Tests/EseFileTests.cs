@@ -1,3 +1,6 @@
+using EseNT.Core.Exceptions;
+using EseNT.Core.Storage;
+
 namespace EseNT.Core.Tests;
 
 /// <summary><see cref="EseFile"/> (one read-only part) and <see cref="DatabaseHeader.Read"/>.</summary>

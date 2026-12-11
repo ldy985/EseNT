@@ -1,4 +1,6 @@
-﻿namespace EseNT.Core.Redo;
+﻿using EseNT.Core.Pages;
+
+namespace EseNT.Core.Redo;
 
 /// <summary>
 /// One node of a page image: full key (prefix applied), data and node flags (fNDVersion, fNDDeleted, fNDCompressed; btree.md 2.2). Prefix compression is not reproduced on write (logical equivalence only).

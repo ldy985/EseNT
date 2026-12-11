@@ -1,4 +1,4 @@
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// Commit (lrtyp 6), LRCOMMIT (logapi.hxx:1433): 4 bytes. Commit0 (9) starts with it and adds le_trxCommit0.

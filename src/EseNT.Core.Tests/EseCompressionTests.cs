@@ -1,4 +1,6 @@
 using System.Text.Json;
+using EseNT.Core.Exceptions;
+using EseNT.Core.Records;
 
 namespace EseNT.Core.Tests;
 

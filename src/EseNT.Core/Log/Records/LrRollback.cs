@@ -1,4 +1,4 @@
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// Rollback (lrtyp 7), LRROLLBACK (logapi.hxx:1455): 4 bytes.

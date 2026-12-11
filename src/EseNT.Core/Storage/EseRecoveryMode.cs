@@ -1,4 +1,6 @@
-﻿namespace EseNT.Core;
+﻿using EseNT.Core.Exceptions;
+
+namespace EseNT.Core.Storage;
 
 /// <summary>How a database that was not shut down cleanly is handled when it is opened.</summary>
 public enum EseRecoveryMode

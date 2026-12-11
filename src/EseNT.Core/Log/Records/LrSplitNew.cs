@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// Split2 (lrtyp 62), LRSPLITNEW (logapi.hxx:926): 110 bytes, then the parent key, the two prefixes and the page before image.

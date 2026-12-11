@@ -1,4 +1,4 @@
-namespace EseNT.Core;
+namespace EseNT.Core.Schema;
 
 /// <summary>Column definition from the catalog (catalog.md 2.4).</summary>
 public sealed class ColumnDef

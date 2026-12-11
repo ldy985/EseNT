@@ -1,4 +1,6 @@
 using EseNT.Core;
+using EseNT.Core.Exceptions;
+using EseNT.Core.Pages;
 using EseNT.Core.Redo;
 
 namespace EseNT.Cli;

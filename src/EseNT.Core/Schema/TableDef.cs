@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 
-namespace EseNT.Core;
+namespace EseNT.Core.Schema;
 
 /// <summary>Table definition built from the catalog (catalog.md 2.3, 4.2).</summary>
 public sealed class TableDef

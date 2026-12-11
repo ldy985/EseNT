@@ -1,4 +1,6 @@
-namespace EseNT.Core;
+using EseNT.Core.Pages;
+
+namespace EseNT.Core.Storage;
 
 /// <summary>
 /// Bounded LRU cache of checksum-verified pages (immutable after insertion). Thread safe (one lock; held only for the

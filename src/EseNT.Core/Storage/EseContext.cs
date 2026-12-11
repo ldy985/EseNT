@@ -1,4 +1,8 @@
-﻿namespace EseNT.Core;
+﻿using EseNT.Core.Diagnostics;
+using EseNT.Core.Exceptions;
+using EseNT.Core.Keys;
+
+namespace EseNT.Core.Storage;
 
 /// <summary>
 /// Everything needed to read one database: the database file and, for a database that was not shut down cleanly, its

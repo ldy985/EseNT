@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
+using EseNT.Core.Exceptions;
 
-namespace EseNT.Core;
+namespace EseNT.Core.Pages;
 
 /// <summary>
 /// One database page: its header (decoded when the page is created) and access to its tags and nodes (decoded on request).

@@ -1,4 +1,4 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Records;
 
 /// <summary>
 /// Compression scheme, the high 5 bits of the first byte of a compressed value (COMPRESSION_SCHEME, src\ese\compression.cxx:502-512;

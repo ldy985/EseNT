@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// UndoInfo (lrtyp 36), LRUNDOINFO (logapi.hxx:829): 56 bytes, then the bookmark and the before image.

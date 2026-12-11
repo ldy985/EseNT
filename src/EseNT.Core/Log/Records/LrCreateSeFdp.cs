@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
+using EseNT.Core.Pages;
 
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// CreateSingleExtentFDP (lrtyp 25), LRCREATESEFDP (logapi.hxx:1286): 48 bytes.

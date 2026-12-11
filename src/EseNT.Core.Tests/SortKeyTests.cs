@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using EseNT.Core.Exceptions;
+using EseNT.Core.Keys;
 
 namespace EseNT.Core.Tests;
 

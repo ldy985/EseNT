@@ -1,4 +1,4 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Storage;
 
 /// <summary>File type, the le_filetype field of database, log and checkpoint headers (JET_filetype*, published\inc\jethdr.w:5427-5443).</summary>
 public enum JetFileType : uint

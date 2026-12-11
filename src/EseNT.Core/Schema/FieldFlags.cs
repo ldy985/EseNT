@@ -1,4 +1,4 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Schema;
 
 /// <summary>
 /// FIELD flags persisted in the catalog Flags column of a column record (FIELDFLAG is a ULONG, src\inc\tdb.hxx:171; ffield*,

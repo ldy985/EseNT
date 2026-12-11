@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// DetachDB (lrtyp 16), LRDETACHDB on LRDETACHCOMMON (logapi.hxx:1739, 1767): 7 bytes, then the path.

@@ -1,4 +1,4 @@
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// Begin (lrtyp 5), LRBEGIN (logapi.hxx:1376): 4 bytes. Begin0 (8) and BeginDT (53) start with it and add le_trxBegin0.

@@ -1,4 +1,4 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Pages;
 
 /// <summary>
 /// Page flags, PGHDR fFlags at offset 0x24 (a ULONG); fPage* of src\inc\cpage.hxx:676-724 (the obsolete 0x0100 and 0x0200 are not

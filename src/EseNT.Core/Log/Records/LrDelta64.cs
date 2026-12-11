@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// Delta64 (lrtyp 93), LRDELTA64 = _LRDELTA&lt;LONGLONG&gt; (logapi.hxx:752): 58 bytes, then the bookmark.

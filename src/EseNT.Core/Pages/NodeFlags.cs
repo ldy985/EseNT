@@ -1,4 +1,4 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Pages;
 
 /// <summary>Node (key/data) flags, the three bits of a tag's flags (fND*, src\inc\node.hxx:247-249; btree.md 2.2).</summary>
 [Flags]

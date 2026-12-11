@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// Undo (lrtyp 39), LRUNDO (logapi.hxx:805): 51 bytes, then the bookmark.

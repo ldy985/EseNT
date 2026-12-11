@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
 
-namespace EseNT.Core.Log;
+namespace EseNT.Core.Log.Records;
 
 /// <summary>
 /// Replace (lrtyp 33) and ReplaceD (lrtyp 34), LRREPLACE (logapi.hxx:708): 50 bytes, then the after image (Replace) or the

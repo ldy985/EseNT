@@ -1,3 +1,6 @@
+using EseNT.Core.Records;
+using EseNT.Core.Schema;
+
 namespace EseNT.Core;
 
 /// <summary>Options of one row enumeration.</summary>

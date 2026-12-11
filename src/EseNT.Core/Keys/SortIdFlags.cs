@@ -1,4 +1,4 @@
-namespace EseNT.Core;
+namespace EseNT.Core.Keys;
 
 /// <summary>
 /// Flags of a sort id entry in SortDefault.nls (36 bytes: GUID at +0, this dword at +16, compression header index at

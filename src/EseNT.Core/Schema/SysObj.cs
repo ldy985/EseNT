@@ -1,4 +1,4 @@
-﻿namespace EseNT.Core;
+﻿namespace EseNT.Core.Schema;
 
 /// <summary>Catalog object type, the Type column of MSysObjects (SYSOBJ is a USHORT, src\inc\cat.hxx:27; sysobj*, cat.hxx:28-33; 6 and 7 are obsolete, cat.hxx:34-35).</summary>
 public enum SysObj : ushort
