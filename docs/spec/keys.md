@@ -328,8 +328,7 @@ Script: `N:\refs\esent\verify\keys_verify.py` (`python -I keys_verify.py [sample
 `catalog_dump.py` (not modified). Keys are built from expected.json values with the rules of 4.1. Unicode sort keys come
 from kernel32 `LCMapStringEx` through ctypes, with the catalog's locale and flags (en-US, 0x30401). The engine's stored NLS
 version is NOT passed (NULL lpVersionInformation), so the sort keys come from **the local Windows NLS data** (Windows 11,
-build 26200). Final run: exit 0, OVERALL mismatches 0 on all five samples. Full output saved at
-C:\Users\ldy\AppData\Local\Temp\claude\s\492721505978\scratchpad\keys_verify_out.txt.
+build 26200). Final run: exit 0, OVERALL mismatches 0 on all five samples.
 
 Index segment types of the samples (dumped from the catalog):
 

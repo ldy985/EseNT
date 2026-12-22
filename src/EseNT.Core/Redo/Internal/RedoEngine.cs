@@ -48,7 +48,9 @@ internal sealed partial class RedoEngine
     /// (FContainsDataFromFutureLogs, logredo.cxx 6345); beyond it every skipped page effect is an error.</summary>
     private int _genMaxRequired;
 
+    /// <summary>Position and type of the record being replayed; the last one while the open sessions are undone.</summary>
     private LgPos _curPos;
+    private LrType _curType;
 
     /// <summary>True between a DetachDB of this database and its next AttachDB: its records are not redone.</summary>
     private bool _detached;
@@ -139,6 +141,9 @@ internal sealed partial class RedoEngine
         return _stats;
     }
 
+    /// <summary>Notes that the record being replayed changed <paramref name="page"/>.</summary>
+    private void Touch(PageImage page) => page.Touch(_curPos, _curType);
+
     private Session SessionOf(ushort procid)
     {
         if (!_sessions.TryGetValue(procid, out var s))
@@ -154,8 +159,8 @@ internal sealed partial class RedoEngine
     {
         var d = rec.Data;
         LrType t = rec.Type;
-        PageImage.CurrentRecord = $"{rec.Pos} lrtyp {(byte)t}";
         _curPos = rec.Pos;
+        _curType = t;
         ReplayStats.Inc(_stats.Seen, t);
 
         // A record is never shorter than its structure. A record put together from fragments has the length its first
@@ -434,7 +439,7 @@ internal sealed partial class RedoEngine
         if (_dbid is null && !_otherDbids.Contains(id) && _otherDbids.Count == 0)
         {
             _dbid = id;
-            EseLog.ReplayDbidAssumed(_logger);
+            _logger.ReplayDbidAssumed(id);
         }
 
         if (id == _dbid)
@@ -444,7 +449,7 @@ internal sealed partial class RedoEngine
 
         if (_otherDbids.Contains(id))
         {
-            EseLog.ReplayOtherDatabase(_logger);
+            _logger.ReplayOtherDatabase(rec.Pos, id);
             return false;
         }
 

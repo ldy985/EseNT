@@ -4,6 +4,11 @@
     <Description>Read-only reader for ESE (esent.dll) database files: tables, rows, indexes, long values and log replay, without esent.dll.</Description>
   </PropertyGroup>
 
+  <!-- Part of the framework from net11.0 on (a reference there fails the build with NU1510). -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="EseNT.Cli" />
     <InternalsVisibleTo Include="EseNT.Testing" />

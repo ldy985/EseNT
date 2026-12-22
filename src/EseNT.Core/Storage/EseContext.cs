@@ -1,10 +1,11 @@
-﻿using EseNT.Core.Diagnostics;
-using EseNT.Core.Diagnostics.Internal;
+﻿using EseNT.Core.Diagnostics.Internal;
 using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
 using EseNT.Core.Headers;
 using EseNT.Core.Keys;
 using EseNT.Core.Redo.Internal;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EseNT.Core.Storage;
 
@@ -132,8 +133,12 @@ public sealed class EseContext : IDisposable
     /// Basic validation without reading any table data: parses the database header, and for a dirty database works out
     /// which checkpoint and log files belong to it and whether every required generation is present. Nothing is replayed.
     /// </summary>
-    public EseContextReport Validate()
+    public EseContextReport Validate() => Validate(NullLoggerFactory.Instance);
+
+    /// <summary><see cref="Validate()"/>, logging which checkpoint and log files are used or skipped to <paramref name="loggerFactory"/>.</summary>
+    public EseContextReport Validate(ILoggerFactory loggerFactory)
     {
+        ArgumentNullException.ThrowIfNull(loggerFactory);
         var problems = new List<string>();
         DatabaseHeader? header = null;
         try
@@ -156,7 +161,7 @@ public sealed class EseContext : IDisposable
         var missing = new List<int>();
         try
         {
-            var resolved = ReplaySource.Resolve(this, header, Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance);
+            var resolved = ReplaySource.Resolve(this, header, loggerFactory);
             start = resolved.Start;
             present = [.. resolved.Log.Generations.Keys];
             for (int gen = resolved.Start.Gen; gen <= header.LGenMaxRequired; gen++)

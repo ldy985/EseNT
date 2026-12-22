@@ -36,7 +36,7 @@ internal sealed partial class RedoEngine
         pg.PgnoPrev = 0;
         pg.PgnoNext = 0;
         pg.Dbtime = a;
-        pg.Touch();
+        Touch(pg);
         ReplayStats.Inc(_stats.Applied, LrType.NewPage);
     }
 
@@ -74,7 +74,7 @@ internal sealed partial class RedoEngine
             // pgnoOE = pgnoSecondaryFirst. The root page's own flags are unchanged.
             root.ExternalHeader = SpaceHeader(convert.CpgPrimary, convert.PgnoFdpParent,
                 multiple: true, unique: convert.Page.Flags.HasFlag(LrPageFlags.Unique), convert.PgnoSecondaryFirst);
-            root.Touch();
+            Touch(root);
         }
         else
         {
@@ -97,7 +97,7 @@ internal sealed partial class RedoEngine
             img.PgnoPrev = 0;
             img.PgnoNext = 0;
             img.Dbtime = a;
-            img.Touch();
+            Touch(img);
         }
 
         ReplayStats.Inc(_stats.Applied, LrType.ConvertFDP2);
@@ -133,7 +133,7 @@ internal sealed partial class RedoEngine
             pg.PgnoPrev = 0;
             pg.PgnoNext = 0;
             pg.Dbtime = a;
-            pg.Touch();
+            Touch(pg);
         }
         else
         {
@@ -153,7 +153,7 @@ internal sealed partial class RedoEngine
                 img.PgnoPrev = 0;
                 img.PgnoNext = 0;
                 img.Dbtime = a;
-                img.Touch();
+                Touch(img);
             }
         }
 
@@ -199,7 +199,7 @@ internal sealed partial class RedoEngine
         pg.PgnoPrev = 0;
         pg.PgnoNext = 0;
         pg.Dbtime = a;
-        pg.Touch();
+        Touch(pg);
         ReplayStats.Inc(_stats.Applied, LrType.CreateSingleExtentFDP);
     }
 

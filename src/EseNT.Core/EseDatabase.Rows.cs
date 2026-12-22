@@ -1,19 +1,13 @@
-using System.Buffers.Binary;
 using System.Diagnostics.CodeAnalysis;
 using EseNT.Core.BTree;
-using EseNT.Core.Diagnostics;
 using EseNT.Core.Diagnostics.Internal;
 using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
 using EseNT.Core.Keys;
-using EseNT.Core.Pages;
-using EseNT.Core.Records;
 using EseNT.Core.Records.Internal;
 using EseNT.Core.Schema;
 using EseNT.Core.Storage;
 using EseNT.Core.Values;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EseNT.Core;
 
@@ -189,11 +183,15 @@ public sealed partial class EseDatabase
     /// Returns the rows whose <paramref name="column"/> equals <paramref name="value"/> (null: the rows where it is NULL),
     /// one at a time. An index that starts with the column is used when there is one
     /// (<see cref="TryFindIndexFor"/>), else every row is read and compared. For a multi-valued column a row matches when
-    /// any of its values does, and is returned once.
+    /// any of its values does, and is returned once; null matches a row that has no value in it.
     /// </summary>
     /// <param name="table">The table.</param>
     /// <param name="column">A column of the table.</param>
-    /// <param name="value">The value: the type the reader returns for the column, or one convertible to it.</param>
+    /// <param name="value">
+    /// The value: the type the reader returns for the column, or one convertible to it. Text for a code page 1252 column
+    /// must consist of characters of that code page; for a column of any other code page than 1252 and 1200 the value is an
+    /// <see cref="EseRawText"/>.
+    /// </param>
     /// <param name="options">Columns and long-value mode of the rows returned; its index and key bounds are not used. Null: the defaults.</param>
     /// <param name="exact">
     /// True (default): the stored value must be equal (text: the same characters; binary: the same bytes), whichever way
@@ -223,8 +221,8 @@ public sealed partial class EseDatabase
             throw new EseUnsupportedException($"no index of table {table.Name} can be used to compare column {column.Name}; only exact matching is possible");
         }
 
-        // Building a key checks that the value can be a value of the column, before anything is read - also when the rows
-        // are then found by a scan (a one-segment key over the column, as a plain ascending index would have).
+        // Both check that the value can be a value of the column, before anything is read: MakeKey when an index is used,
+        // ExactForm also when the rows are found by a scan.
         byte[]? prefix = index is null ? null : MakeKey(table, index, value);
         byte[]? wanted = value is null ? null : EseKey.ExactForm(column, value);
         return FindRowsCore(table, column, wanted, result, exact, index, prefix);
@@ -271,6 +269,9 @@ public sealed partial class EseDatabase
     private static bool ValueMatches(ColumnDef column, object? stored, byte[]? wanted) => stored switch
     {
         null => wanted is null,
+
+        // A multi-valued column without a value is an empty array.
+        object?[] many when wanted is null => many.All(static v => v is null),
         object?[] many => many.Any(v => v is not null && ValueMatches(column, v, wanted)),
         _ => wanted is not null && EseKey.ExactForm(column, stored).AsSpan().SequenceEqual(wanted),
     };

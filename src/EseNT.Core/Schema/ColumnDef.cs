@@ -14,7 +14,7 @@ public sealed class ColumnDef
     /// <summary>JET_coltyp value.</summary>
     public required JetColtyp Coltyp { get; init; }
 
-    /// <summary>cbMax (FIELD.cbMaxLen is a ULONG, srcinc	db.hxx:318; catalog SpaceUsage, fid 5 of a column record).</summary>
+    /// <summary>cbMax (FIELD.cbMaxLen is a ULONG, src\inc\tdb.hxx:318; catalog SpaceUsage, fid 5 of a column record).</summary>
     public required uint CbMax { get; init; }
 
     /// <summary>Code page (catalog PagesOrLocale): 1200 Unicode, 1252 ASCII, 0 binary.</summary>
@@ -23,7 +23,7 @@ public sealed class ColumnDef
     /// <summary>FIELD flags (ffield, catalog.md 2.4a).</summary>
     public required FieldFlags FieldFlags { get; init; }
 
-    /// <summary>ibRecordOffset (a WORD, srcinc	db.hxx:320; absolute from record start) for fixed columns; 0 otherwise.</summary>
+    /// <summary>ibRecordOffset (a WORD, src\inc\tdb.hxx:320; absolute from record start) for fixed columns; 0 otherwise.</summary>
     public required ushort FixedOffset { get; init; }
 
     /// <summary>Raw default value bytes from the catalog (catalog.md 2.2 fid 131), or null.</summary>

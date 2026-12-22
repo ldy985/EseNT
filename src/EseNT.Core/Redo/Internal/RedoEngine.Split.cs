@@ -207,7 +207,7 @@ internal sealed partial class RedoEngine
     private byte[] DecodePreimageBytes(PreimageFlags preimageFlags, byte[] preimage, string where)
     {
         byte[] data = preimage;
-        EseLog.ReplayPreimageDecoded(_logger, (uint)preimageFlags & 0x3);
+        _logger.ReplayPreimageDecoded((uint)preimageFlags & 0x3);
         if (preimageFlags.HasFlag(PreimageFlags.Xpress))
         {
             data = EseCompression.Decompress(data);
@@ -273,8 +273,10 @@ internal sealed partial class RedoEngine
 
     private static byte[] PgnoBytes(uint pgno) => BitConverter.GetBytes(pgno);
 
-    /// <summary>Redo of one split level (BTIPerformSplit body for that level). See ApplyMacro.</summary>
-    /// <summary>Redoes one split level. Returns true when the level's pages were changed (the leaf result feeds the undo list).</summary>
+    /// <summary>
+    /// Redoes one split level (the body of BTIPerformSplit for that level, see <see cref="ApplyMacro"/>). Returns true when
+    /// the level's pages were changed (the leaf result feeds the undo list).
+    /// </summary>
     private bool RedoLevel(List<SplitLevel> levels, int idx, PageNode? leafOp, int leafOpIline, LogRecord? leafRec)
     {
         var L = levels[idx];
@@ -310,7 +312,7 @@ internal sealed partial class RedoEngine
             src.ExternalHeader = img.ExternalHeader;
             src.CtagReserved = img.CtagReserved;
             src.Dbtime = L.Before; // ErrReplacePageImage: csr.RestoreDbtime(dbtimeBefore); the image header carries the record dbtime (logredo.cxx 107-200)
-            src.Touch();
+            Touch(src);
             ReplayStats.Inc(_stats.PreimageUsed, LrType.Split2);
             needSrc = true;
         }
@@ -473,7 +475,7 @@ internal sealed partial class RedoEngine
                 }
 
                 dest.Dbtime = L.Dbtime;
-                dest.Touch();
+                Touch(dest);
             }
             else
             {
@@ -489,7 +491,7 @@ internal sealed partial class RedoEngine
             }
 
             src.Dbtime = L.Dbtime;
-            src.Touch();
+            Touch(src);
         }
         else if (needDest)
         {
@@ -527,7 +529,7 @@ internal sealed partial class RedoEngine
             dest.PgnoPrev = L.Leaf ? L.Pgno : 0;
             dest.PgnoNext = L.Leaf ? L.PgnoRight : 0;
             dest.Dbtime = L.Dbtime;
-            dest.Touch();
+            Touch(dest);
             ReplayStats.Inc(_stats.NewPageOnly, LrType.Split2);
         }
         else
@@ -547,7 +549,7 @@ internal sealed partial class RedoEngine
 
                 right.PgnoPrev = L.PgnoNew;
                 right.Dbtime = L.Dbtime;
-                right.Touch();
+                Touch(right);
             }
         }
 
@@ -589,7 +591,7 @@ internal sealed partial class RedoEngine
         p.Nodes.Insert(j, new PageNode { Key = child.KeyParent, Data = PgnoBytes(child.Pgno), Flags = 0 });
         p.Nodes[j + 1].Data = PgnoBytes(child.PgnoNew);
         p.Dbtime = L.Dbtime;
-        p.Touch();
+        Touch(p);
         ReplayStats.Inc(_stats.Applied, LrType.Split2);
     }
 }

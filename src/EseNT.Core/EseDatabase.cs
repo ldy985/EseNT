@@ -1,14 +1,8 @@
-using System.Buffers.Binary;
-using System.Diagnostics.CodeAnalysis;
 using EseNT.Core.BTree;
 using EseNT.Core.Diagnostics;
 using EseNT.Core.Diagnostics.Internal;
 using EseNT.Core.Enums;
-using EseNT.Core.Exceptions;
 using EseNT.Core.Headers;
-using EseNT.Core.Keys;
-using EseNT.Core.Pages;
-using EseNT.Core.Records;
 using EseNT.Core.Redo.Internal;
 using EseNT.Core.Schema;
 using EseNT.Core.Schema.Internal;
@@ -16,15 +10,13 @@ using EseNT.Core.Storage;
 using EseNT.Core.Storage.Internal;
 using EseNT.Core.Values;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-using EseLog = EseNT.Core.Diagnostics.Internal.EseLog;
 
 namespace EseNT.Core;
 
 /// <summary>
 /// A read-only ESE (Windows Extensible Storage Engine) database file. Clean (dbstate 3) and dirty-shutdown (dbstate 2)
 /// files are both supported; a dirty file is replayed in memory (see <see cref="Open(EseContext, EseOpenOptions?)"/>).
-/// Format knowledge comes only from the spec documents under N:\refs\esent\findings\ (see SPEC_GAPS.md).
+/// Format knowledge comes only from the spec documents under docs\spec\ (see docs\SPEC_GAPS.md).
 /// <para>
 /// Thread-safety contract: after a successful open, any number of threads may call <see cref="ReadRows(TableDef)"/>,
 /// <see cref="TryFindTable"/>, <see cref="VerifyAllPages"/> and read the metadata properties concurrently (the page cache and
@@ -52,7 +44,7 @@ public sealed partial class EseDatabase : IDisposable
         _file = context.Database;
         Header = header;
         Options = options;
-        LoggerFactory = options.LoggerFactory ?? NullLoggerFactory.Instance;
+        LoggerFactory = options.LoggerFactory;
         Logger = LoggerFactory.CreateLogger<EseDatabase>();
         Diagnostics = new EseDiagnostics(Logger);
         _tables = new List<TableDef>();
@@ -63,11 +55,11 @@ public sealed partial class EseDatabase : IDisposable
         HeaderStatus = headerStatus;
         if (headerStatus == ShadowedHeaderStatus.PrimaryBad)
         {
-            EseLog.HeaderShadowUsed(Logger);
+            Logger.HeaderShadowUsed();
         }
         else if (headerCopiesDiffer)
         {
-            EseLog.HeaderCopiesDiffer(Logger);
+            Logger.HeaderCopiesDiffer();
         }
     }
 
@@ -120,10 +112,16 @@ public sealed partial class EseDatabase : IDisposable
     /// Opens the database described by <paramref name="context"/> (database, and for a dirty database its checkpoint and
     /// log parts). The context stays owned by the caller and must outlive the returned database.
     /// </summary>
-    public static EseDatabase Open(EseContext context, EseOpenOptions? options = null)
+    public static EseDatabase Open(EseContext context, EseOpenOptions? options = null) => Open(context, leaveOpen: true, options);
+
+    /// <summary>
+    /// Opens the database described by <paramref name="context"/>. With <paramref name="leaveOpen"/> false the context
+    /// belongs to the database from here on: it is disposed with it, and also when the open fails.
+    /// </summary>
+    public static EseDatabase Open(EseContext context, bool leaveOpen, EseOpenOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return OpenCore(context, ownsContext: false, options ?? EseOpenOptions.Default).Db;
+        return OpenCore(context, ownsContext: !leaveOpen, options ?? EseOpenOptions.Default).Db;
     }
 
     /// <summary>Opens a database that must be clean (dbstate 3); a dirty database is refused.</summary>
@@ -216,7 +214,7 @@ public sealed partial class EseDatabase : IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
     }
 
-    /// <summary>Releases the database (and, when opened by path, its files). Not safe to call concurrently with reads; further use throws <see cref="ObjectDisposedException"/>.</summary>
+    /// <summary>Releases the database (and, when opened by path or with a context it owns, its files). Not safe to call concurrently with reads; further use throws <see cref="ObjectDisposedException"/>.</summary>
     public void Dispose()
     {
         _disposed = true;

@@ -8,7 +8,6 @@ namespace EseNT.Core.Redo.Internal;
 
 internal sealed partial class RedoEngine
 {
-    /// <summary>Common node-operation path (redo.md 5.1): dbtime rule (3.3), then the page effect.</summary>
     /// <summary>
     /// EmptyTree (48): the listed tree pages are emptied (NDEmptyPage) and the root's single node is deleted (NDSetEmptyTree).
     /// Each page changes only when it is behind the record (logredo.cxx 2943-3015, 3785-3796; node.hxx 590). Space pages are
@@ -46,7 +45,7 @@ internal sealed partial class RedoEngine
 
                 p.Nodes.Clear();
                 p.Dbtime = a;
-                p.Touch();
+                Touch(p);
             }
         }
 
@@ -70,12 +69,13 @@ internal sealed partial class RedoEngine
 
             root.Nodes.Clear();
             root.Dbtime = a;
-            root.Touch();
+            Touch(root);
         }
 
         ReplayStats.Inc(_stats.Applied, LrType.EmptyTree);
     }
 
+    /// <summary>Common node-operation path (redo.md 5.1): dbtime rule (3.3), then the page effect.</summary>
     private void ApplyNodeOp(LogRecord rec)
     {
         var d = rec.Data;
@@ -151,7 +151,7 @@ internal sealed partial class RedoEngine
             }
 
             pg.Dbtime = a;
-            pg.Touch();
+            Touch(pg);
             ReplayStats.Inc(_stats.SpaceOnly, t);
             return;
         }
@@ -323,7 +323,7 @@ internal sealed partial class RedoEngine
         }
 
         pg.Dbtime = a;
-        pg.Touch();
+        Touch(pg);
         ReplayStats.Inc(_stats.Applied, t);
     }
 

@@ -1,7 +1,6 @@
 using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
 using EseNT.Core.Keys;
-using EseNT.Core.Records;
 using EseNT.Core.Schema;
 using EseNT.Core.Values;
 
@@ -173,6 +172,90 @@ public class ApiTests
         Assert.True(db.TryFindTable(table.Name.ToUpperInvariant(), out TableDef? same) && ReferenceEquals(same, table));
         Assert.Throws<EseUnsupportedException>(() => db.FindRows(table, "C", 1, exact: false));
         Assert.Throws<ArgumentException>(() => db.FindRows(table, "NoSuchColumn", 1));
+    }
+
+    /// <summary>A multi-valued column without a value decodes to an empty array; a search for NULL finds those rows too.</summary>
+    [Theory]
+    [InlineData("review_values_p4096")]
+    [InlineData("review_values_p16384")]
+    [InlineData("edge_p4096")]
+    public void FindRows_Null_FindsRowsWithoutAValueInAMultiValuedColumn(string database)
+    {
+        using EseDatabase db = EseDatabase.Open(TestData.Database(database));
+        int multiValued = 0, found = 0;
+        foreach (TableDef table in db.UserTables)
+        {
+            List<Row> all = [.. db.ReadRows(table, EseReadOptions.Materialized)];
+            for (int i = 0; i < table.Columns.Count; i++)
+            {
+                if (!table.Columns[i].Grbit.HasFlag(ColumnGrbit.MultiValued))
+                {
+                    continue;
+                }
+
+                multiValued++;
+                int expected = all.Count(r => r.Values[i] is null || (r.Values[i] is object?[] many && many.All(v => v is null)));
+                Assert.Equal(expected, db.FindRows(table, table.Columns[i], null).Count());
+                found += expected;
+            }
+        }
+
+        Assert.True(multiValued > 0, "no multi-valued column in the sample");
+        Assert.True(found > 0, "no row without a value in a multi-valued column");
+    }
+
+    /// <summary>
+    /// Text the code page cannot hold matches no row. The default encoder would turn it into a similar character
+    /// (U+0100 into A) and find the rows that hold that one.
+    /// </summary>
+    [Fact]
+    public void CodePageText_ACharacterOutsideTheCodePage_IsRefused()
+    {
+        using EseDatabase db = EseDatabase.Open(TestData.Database("review_values_p4096"));
+        int columns = 0;
+        foreach (TableDef table in db.UserTables)
+        {
+            foreach (ColumnDef column in table.Columns.Where(c => c.Coltyp is JetColtyp.Text or JetColtyp.LongText && c.CodePage == CodePage.English))
+            {
+                columns++;
+                Assert.Throws<ArgumentException>(() => db.FindRows(table, column, "\u0100"));
+
+                // No sample has an index on such a column; the key depends only on the definition.
+                var index = new IndexDef { Name = "ix", Objid = 0, PgnoFdp = 0, Fidb = 0, FIdx = 0, Segments = [new IndexSegment(column.ColumnId, Ascending: true)] };
+                Assert.NotEmpty(db.MakeKey(table, index, "A"));
+                Assert.Throws<ArgumentException>(() => db.MakeKey(table, index, "\u0100"));
+            }
+        }
+
+        Assert.True(columns > 0, "no code page 1252 column");
+    }
+
+    /// <summary>Every stored byte of a 1252 column decodes to text that is compared as the same byte again.</summary>
+    [Fact]
+    public void CodePageText_EveryByte_KeepsItsExactForm()
+    {
+        var column = new ColumnDef
+        {
+            Name = "A", ColumnId = 128, Coltyp = JetColtyp.Text, CbMax = 255, CodePage = CodePage.English, FieldFlags = 0, FixedOffset = 0,
+        };
+        var table = new TableDef { Name = "T", Objid = 1, PgnoFdp = 1, ObjectFlags = 0 };
+        for (int b = 0; b <= byte.MaxValue; b++)
+        {
+            object value = Records.Internal.RecordDecoder.Scalar(table, column, [(byte)b])!;
+            Assert.Equal([(byte)b], EseKey.ExactForm(column, value));
+        }
+    }
+
+    /// <summary>The schema a database hands out cannot be changed by its caller.</summary>
+    [Fact]
+    public void TableDef_Lists_AreReadOnly()
+    {
+        using EseDatabase db = OpenSample();
+        TableDef table = db.UserTables.First();
+        Assert.Throws<NotSupportedException>(((IList<ColumnDef>)table.Columns).Clear);
+        Assert.Throws<NotSupportedException>(((IList<ColumnDef>)table.DeletedColumns).Clear);
+        Assert.Throws<NotSupportedException>(((IList<IndexDef>)table.Indexes).Clear);
+        Assert.NotEmpty(table.Columns);
     }
 
     private static void AssertSameValue(object? expected, object? actual)

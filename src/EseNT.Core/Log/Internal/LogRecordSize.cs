@@ -63,7 +63,7 @@ internal static class LogRecordSize
 
         return unchecked(fixedPart + t switch
         {
-            LrType.CreateDB => U16(r, 40) + ((r[42] & 4) != 0 ? 4 : 0),
+            LrType.CreateDB => U16(r, 40) + (((LrCreateDbFlags)r[42]).HasFlag(LrCreateDbFlags.VersionInfo) ? 4 : 0),
             LrType.AttachDB => U16(r, 72),
             LrType.DetachDB => U16(r, 4),
             LrType.FullBackup or LrType.IncBackup or LrType.ExtRestore or LrType.ExtRestore2 => U16(r, 1),

@@ -16,8 +16,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
+          # The tests run on net10.0 too; its runtime is not part of the SDK that global.json names.
+          dotnet-version: 10.0.x
       - name: Build
         run: dotnet build EseNT.slnx -c Release
-      # The default tests read only the samples folder; the sweeps over the dataset run locally (tools\Invoke-Gates.ps1).
+      # The default tests read only the samples folder; the sweeps over the dataset run locally (tools\Gates.cs).
       - name: Test
         run: dotnet test --project src\EseNT.Core.Tests -c Release --no-build

@@ -1,5 +1,4 @@
 ﻿using EseNT.Core.Enums;
-using EseNT.Core.Keys;
 
 namespace EseNT.Core.Schema;
 
@@ -21,7 +20,7 @@ public sealed class IndexDef
     /// <summary>fIDXFlags (catalog.md 2.5c).</summary>
     public required IdxFlags FIdx { get; init; }
 
-    /// <summary>cbKeyMost (a USHORT, srcincidb.hxx:190): catalog KeyMost, 255 (JET_cbKeyMost_OLD) when the cell is absent (cat.cxx:4914-4935).</summary>
+    /// <summary>cbKeyMost (a USHORT, src\inc\idb.hxx:190): catalog KeyMost, 255 (JET_cbKeyMost_OLD) when the cell is absent (cat.cxx:4914-4935).</summary>
     public ushort KeyMost { get; init; } = 255;
 
     /// <summary>

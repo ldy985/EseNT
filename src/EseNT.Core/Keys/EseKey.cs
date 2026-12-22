@@ -3,7 +3,6 @@ using System.Globalization;
 using System.Text;
 using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
-using EseNT.Core.Records;
 using EseNT.Core.Schema;
 using EseNT.Core.Values;
 
@@ -22,7 +21,9 @@ public static class EseKey
     private const int BinaryChunk = 8;           // cbFLDBinaryChunk, rec.hxx:981
     private const ushort KeyMostOld = 255;       // JET_cbKeyMost_OLD
 
-    private static readonly Encoding? Windows1252 = CodePagesEncodingProvider.Instance.GetEncoding(1252);
+    // Without the default best-fit fallback, which turns a character that is not in the code page into a similar one.
+    private static readonly Encoding? Windows1252 =
+        CodePagesEncodingProvider.Instance.GetEncoding(1252, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
 
     /// <summary>
     /// Normalizes <paramref name="values"/> into a key of <paramref name="index"/>: one value per index segment, in segment
@@ -323,13 +324,32 @@ public static class EseKey
         }
     }
 
+    /// <summary>
+    /// The stored bytes of a text value. A string that the column's code page cannot hold is refused: no row can have it.
+    /// Text of a code page other than 1200, 1252 and 0 (which the engine takes as 1252) is read as <see cref="EseRawText"/>,
+    /// so only that is accepted for it.
+    /// </summary>
     private static byte[] TextSource(ColumnDef c, object value) => value switch
     {
         EseRawText raw => raw.Bytes,
         string s when c.CodePage == CodePage.Unicode => System.Runtime.InteropServices.MemoryMarshal.AsBytes(s.AsSpan()).ToArray(), // code units as they are
-        string s => (Windows1252 ?? throw new EseUnsupportedException("the Windows-1252 code page is not available")).GetBytes(s),
+        string s when c.CodePage is CodePage.English or CodePage.None => Encode1252(s),
+        string => throw new InvalidCastException($"text of code page {(ushort)c.CodePage} is compared by its bytes ({nameof(EseRawText)})"),
         _ => throw new InvalidCastException("a string is expected"),
     };
+
+    private static byte[] Encode1252(string s)
+    {
+        Encoding encoding = Windows1252 ?? throw new EseUnsupportedException("the Windows-1252 code page is not available");
+        try
+        {
+            return encoding.GetBytes(s);
+        }
+        catch (EncoderFallbackException ex)
+        {
+            throw new InvalidCastException("the text has a character that is not in code page 1252", ex);
+        }
+    }
 
     private static ulong DoubleBody(ulong bits) => (bits & 0x8000000000000000UL) != 0 ? ~bits : bits ^ 0x8000000000000000UL;
 

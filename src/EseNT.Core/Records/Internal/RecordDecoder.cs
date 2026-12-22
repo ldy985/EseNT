@@ -1,4 +1,3 @@
-using System.Buffers;
 using System.Buffers.Binary;
 using System.Text;
 using EseNT.Core.Enums;
@@ -79,10 +78,11 @@ internal static partial class RecordDecoder
 
         var tags = ParseTags(rec, tagBase, small, table.Name);
 
-        var values = new object?[table.Columns.Count];
-        for (int i = 0; i < table.Columns.Count; i++)
+        List<ColumnDef> columns = table.ColumnList;
+        var values = new object?[columns.Count];
+        for (int i = 0; i < columns.Count; i++)
         {
-            var c = table.Columns[i];
+            ColumnDef c = columns[i];
             if (wanted is not null && !wanted[i])
             {
                 continue;

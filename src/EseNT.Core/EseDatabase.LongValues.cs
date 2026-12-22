@@ -1,19 +1,11 @@
 using System.Buffers.Binary;
-using System.Diagnostics.CodeAnalysis;
 using EseNT.Core.BTree;
-using EseNT.Core.Diagnostics;
 using EseNT.Core.Diagnostics.Internal;
 using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
-using EseNT.Core.Keys;
-using EseNT.Core.Pages;
 using EseNT.Core.Records;
 using EseNT.Core.Schema;
-using EseNT.Core.Storage;
 using EseNT.Core.Values;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-using EseLog = EseNT.Core.Diagnostics.Internal.EseLog;
 
 namespace EseNT.Core;
 
@@ -173,7 +165,7 @@ public sealed partial class EseDatabase
             Array.Resize(ref output, (int)size);
         }
 
-        EseLog.LongValueRead(Logger);
+        Logger.LongValueRead(table.Name, size);
         return output;
     }
 

@@ -1,16 +1,8 @@
-using System.Globalization;
-using System.Text;
-using System.Text.Json;
-using EseNT.Cli;
 using EseNT.Core;
 using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
 using EseNT.Core.Keys;
-using EseNT.Core.Log;
-using EseNT.Core.Records;
-using EseNT.Core.Redo;
 using EseNT.Core.Schema;
-using EseNT.Core.Storage;
 using EseNT.Core.Values;
 using static EseNT.Cli.Program;
 
@@ -114,7 +106,7 @@ internal static partial class Checks
         return bad == 0 ? 0 : 1;
 
         static bool Matches(object? stored, object? wanted) => stored is object?[] many
-            ? wanted is not null && many.Any(v => Matches(v, wanted))
+            ? (wanted is null ? many.All(v => v is null) : many.Any(v => v is not null && Matches(v, wanted)))
             : (stored, wanted) switch
             {
                 (float a, float b) => BitConverter.SingleToInt32Bits(a) == BitConverter.SingleToInt32Bits(b),

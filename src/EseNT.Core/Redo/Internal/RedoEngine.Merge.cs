@@ -85,7 +85,7 @@ internal sealed partial class RedoEngine
             }
         }
 
-        EseLog.ReplayMerge2(_logger, (byte)leaf.MergeType);
+        _logger.ReplayMerge2((byte)leaf.MergeType);
 
         // Partial merges (PartialRight 3, PartialLeft 6): nodes from ilineMerge (right) or up to it (left) move to the sibling; the source
         // keeps the rest and is not emptied; the leaf carries no flags (0x0; the key change is in the parent) and there is no sibling fix-up (bt.cxx 16266-16300, 17089,
@@ -203,7 +203,7 @@ internal sealed partial class RedoEngine
             }
 
             pg.Dbtime = D;
-            pg.Touch();
+            Touch(pg);
             ReplayStats.Inc(_stats.Applied, LrType.Merge2);
         }
 
@@ -317,7 +317,7 @@ internal sealed partial class RedoEngine
             }
 
             dest.Dbtime = D;
-            dest.Touch();
+            Touch(dest);
             ReplayStats.Inc(_stats.Applied, LrType.Merge2);
         }
 
@@ -326,14 +326,14 @@ internal sealed partial class RedoEngine
         {
             left.PgnoNext = leaf.PgnoRight;
             left.Dbtime = D;
-            left.Touch();
+            Touch(left);
         }
 
         if (!partial && right is not null && needRight)
         {
             right.PgnoPrev = leaf.PgnoLeft;
             right.Dbtime = D;
-            right.Touch();
+            Touch(right);
         }
 
         // Partial merge: the sibling that is not the destination keeps its content and pointers (no fix-up), but its dbtime
@@ -346,7 +346,7 @@ internal sealed partial class RedoEngine
             if (other is not null && otherNeed)
             {
                 other.Dbtime = D;
-                other.Touch();
+                Touch(other);
             }
         }
 
@@ -370,7 +370,7 @@ internal sealed partial class RedoEngine
             }
 
             S.Dbtime = D;
-            S.Touch();
+            Touch(S);
             ReplayStats.Inc(_stats.Applied, LrType.Merge2);
         }
         else if (needS)
@@ -378,7 +378,7 @@ internal sealed partial class RedoEngine
             S.Nodes.Clear();
             S.Flags |= PageFlags.Empty;
             S.Dbtime = D;
-            S.Touch();
+            Touch(S);
             ReplayStats.Inc(_stats.Applied, LrType.Merge2);
         }
 

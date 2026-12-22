@@ -1,22 +1,11 @@
-using System.Globalization;
-using System.Text;
-using System.Text.Json;
-using EseNT.Core;
 using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
 using EseNT.Core.Log;
-using EseNT.Core.Pages;
-using EseNT.Core.Records;
-using EseNT.Core.Redo;
-using EseNT.Core.Schema;
-using EseNT.Core.Storage;
-using Microsoft.Extensions.Logging;
 
 namespace EseNT.Cli;
 
 internal static partial class Program
 {
-    /// <summary>Prints records from the redo start (the first ones), with the common LRPAGE_ fields.</summary>
     /// <summary>Prints the lrtyp classification table (LogRecordTable) as Markdown rows.</summary>
     internal static int LrTypTable()
     {
@@ -32,6 +21,7 @@ internal static partial class Program
         return 0;
     }
 
+    /// <summary>Prints records from the redo start (the first <paramref name="max"/>), with the common LRPAGE_ fields.</summary>
     internal static int LogDump(string edbPath, int max)
     {
         string dir = Path.GetDirectoryName(Path.GetFullPath(edbPath))!;
@@ -76,7 +66,7 @@ internal static partial class Program
         var cp = ReplayHeader.ReadCheckpoint(chk, out int cpCopy);
         var (gmin, gmax, dbstate) = ReplayHeader.ReadDbHeaderGenerations(edbPath);
         var diag = new CounterLog();
-        var log = LogStream.Open(dir, baseName, logger: diag.CreateLogger<LogStream>());
+        var log = LogStream.Open(dir, baseName, signLog: null, diag);
         Console.WriteLine($"checkpoint copy {cpCopy}: lgposCheckpoint {cp.LgposCheckpoint}, fVersion 0x{(byte)cp.Version:X}, lgposDbConsistency {cp.LgposDbConsistency}");
         Console.WriteLine($"db header: dbstate {(uint)dbstate}, lGenMinRequired {gmin}, lGenMaxRequired {gmax}");
         Console.WriteLine($"generations present: {string.Join(",", log.Generations.Keys)}");
@@ -116,7 +106,7 @@ internal static partial class Program
     internal static int LogScan(string dir, string baseName)
     {
         var diag = new CounterLog();
-        var log = LogStream.Open(dir, baseName, logger: diag.CreateLogger<LogStream>());
+        var log = LogStream.Open(dir, baseName, signLog: null, diag);
         int first = log.Generations.Keys.Min(), last = log.Generations.Keys.Max();
         if (!log.TryGetHeader(first, out LogFileHeader? firstHeader))
         {

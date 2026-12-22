@@ -31,62 +31,58 @@ internal static class ReplaySource
         {
             try
             {
-                var c = ReplayHeader.ReadCheckpoint(chk, log);
+                var c = ReplayHeader.ReadCheckpoint(chk, out _, loggerFactory);
                 if (c.SignLog == signLog)
                 {
                     usable.Add((chk, c));
                 }
                 else
                 {
-                    EseLog.ReplayCheckpointOtherSet(log);
+                    log.ReplayCheckpointOtherSet(chk.Name);
                 }
             }
-            catch (EseCorruptException)
+            catch (EseCorruptException ex)
             {
-                EseLog.ReplayCheckpointUnusable(log);
+                log.ReplayCheckpointUnusable(ex, chk.Name);
             }
         }
 
-        string baseName;
-        LgPos start;
         if (usable.Count > 1)
         {
             throw new EseUnsupportedException($"dirty database: {usable.Count} checkpoint files match this database's log signature in {dir}; cannot tell which log set to use");
         }
-        else if (usable.Count == 1)
+
+        if (usable.Count == 1)
         {
-            baseName = LogStream.BaseNameOfCheckpoint(usable[0].Chk);
-            start = usable[0].Cp.LgposCheckpoint;
+            string baseName = LogStream.BaseNameOfCheckpoint(usable[0].Chk);
+            return (LogStream.Open(context.Logs, baseName, signLog, loggerFactory), usable[0].Cp.LgposCheckpoint);
         }
-        else
+
+        var sets = new List<LogStream>();
+        foreach (string candidate in LogStream.FindBaseNames(context.Logs))
         {
-            var sets = new List<(string Base, LogStream Log)>();
-            foreach (string b in LogStream.FindBaseNames(context.Logs))
+            var set = LogStream.Open(context.Logs, candidate, signLog, loggerFactory);
+            if (set.Generations.Count > 0)
             {
-                var l = LogStream.Open(context.Logs, b, signLog);
-                if (l.Generations.Count > 0)
-                {
-                    sets.Add((b, l));
-                }
-            }
-
-            if (sets.Count != 1)
-            {
-                throw new EseUnsupportedException(sets.Count == 0
-                    ? $"dirty database: no usable checkpoint file and no log files with this database's log signature in {dir}"
-                    : $"dirty database: no usable checkpoint file and {sets.Count} log sets match this database in {dir}");
-            }
-
-            baseName = sets[0].Base;
-            start = new LgPos(sets[0].Log.Generations.Keys.Min(), 1, 0);
-            EseLog.ReplayCheckpointMissing(log);
-            if (start.Gen > gmin)
-            {
-                throw new EseCorruptException(
-                    $"no usable checkpoint and the lowest log generation present is {start.Gen}, above the database's lGenMinRequired {gmin} (JET_errRequiredLogFilesMissing)");
+                sets.Add(set);
             }
         }
 
-        return (LogStream.Open(context.Logs, baseName, signLog, loggerFactory.CreateLogger<LogStream>()), start);
+        if (sets.Count != 1)
+        {
+            throw new EseUnsupportedException(sets.Count == 0
+                ? $"dirty database: no usable checkpoint file and no log files with this database's log signature in {dir}"
+                : $"dirty database: no usable checkpoint file and {sets.Count} log sets match this database in {dir}");
+        }
+
+        var start = new LgPos(sets[0].Generations.Keys.Min(), 1, 0);
+        log.ReplayCheckpointMissing(start.Gen);
+        if (start.Gen > gmin)
+        {
+            throw new EseCorruptException(
+                $"no usable checkpoint and the lowest log generation present is {start.Gen}, above the database's lGenMinRequired {gmin} (JET_errRequiredLogFilesMissing)");
+        }
+
+        return (sets[0], start);
     }
 }

@@ -1,14 +1,11 @@
-using System.Buffers.Binary;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using System.Text.RegularExpressions;
 using EseNT.Core.Diagnostics.Internal;
 using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
 using EseNT.Core.Headers;
 using EseNT.Core.Log.Internal;
-using EseNT.Core.Log.Records;
 using EseNT.Core.Storage;
 
 namespace EseNT.Core.Log;
@@ -29,9 +26,8 @@ public sealed partial class LogStream
     /// <summary>Default sectors per generation file (1 MiB logs); the header's csecLGFile is authoritative.</summary>
     public const int CsecLGFile = 256;
 
-    // Log file names (log.cxx:43-44): <base>.log, <base>XXXXX.log, <base>XXXXXXXX.log (generation above 0xFFFFF), and the same
-    // with the extension .jtx when the instance does not use legacy file names.
-    private static readonly Regex GenName = new(@"^(?<base>.*?)(?<n>[0-9A-Fa-f]{5})?\.(log|jtx)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    /// <summary>Length of a log base name: JET_paramBaseName takes exactly 3 characters (sysparamtable.g.cxx:14).</summary>
+    private const int CchBaseName = 3;
 
     private readonly Dictionary<int, EseFile> _files;
     private readonly Dictionary<int, LogFileHeader> _headers;
@@ -63,8 +59,8 @@ public sealed partial class LogStream
     public Action<LogFileHeader>? OnGeneration { get; set; }
 
     /// <summary>
-    /// Finds the log base names present among <paramref name="logs"/>: files "&lt;base&gt;.log" and "&lt;base&gt;NNNNN.log" whose
-    /// header validates. Used when there is no usable checkpoint file to name the set.
+    /// Finds the log base names present among <paramref name="logs"/>: files "&lt;base&gt;.log", "&lt;base&gt;XXXXX.log" and
+    /// "&lt;base&gt;XXXXXXXX.log" (or .jtx) whose header validates. Used when there is no usable checkpoint file to name the set.
     /// </summary>
     public static IReadOnlyList<string> FindBaseNames(IEnumerable<EseFile> logs)
     {
@@ -92,8 +88,9 @@ public sealed partial class LogStream
     }
 
     /// <summary>
-    /// The log-set base name of a part: "edb" for edb.log and edb0001A.log. A part without a name belongs to the unnamed
-    /// set (empty string). Null when the name is not a log file name.
+    /// The log-set base name of a part: "edb" for edb.log, edb0001A.log and edb0010001A.log. A part without a name belongs to
+    /// the unnamed set (empty string). Null when the name is not a log file name. The base name is the first three
+    /// characters, whatever they are: "edb" is itself made of hex digits, so the digits cannot be told apart by looking at them.
     /// </summary>
     internal static string? BaseNameOf(EseFile file)
     {
@@ -102,9 +99,24 @@ public sealed partial class LogStream
             return string.Empty;
         }
 
-        Match m = GenName.Match(file.Name);
-        return m.Success && m.Groups["base"].Length > 0 ? m.Groups["base"].Value : null;
+        return TryGetStem(file.Name, out ReadOnlySpan<char> stem) && stem.Length >= CchBaseName && IsGenerationSuffix(stem[CchBaseName..])
+            ? stem[..CchBaseName].ToString()
+            : null;
     }
+
+    /// <summary>The file name without its extension; false when the extension is not one of a log file (.log, or .jtx without legacy file names).</summary>
+    private static bool TryGetStem(string name, out ReadOnlySpan<char> stem)
+    {
+        bool isLog = name.EndsWith(".log", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".jtx", StringComparison.OrdinalIgnoreCase);
+        stem = isLog ? name.AsSpan(0, name.Length - 4) : default;
+        return isLog;
+    }
+
+    /// <summary>
+    /// What follows the base name of a log file: nothing (the current log), 5 hex digits, or 8 for a generation above
+    /// 0xFFFFF (log.cxx:43-44; logutil.cxx:1865 LGFileHelper::ErrLGGetGeneration).
+    /// </summary>
+    private static bool IsGenerationSuffix(ReadOnlySpan<char> digits) => digits.Length is 0 or 5 or 8 && !digits.ContainsAnyExcept(HexDigits);
 
     /// <summary>The log-set base name a checkpoint part names: its file name without extension (empty for an unnamed part).</summary>
     internal static string BaseNameOfCheckpoint(EseFile file) => Path.GetFileNameWithoutExtension(file.Name);
@@ -122,40 +134,37 @@ public sealed partial class LogStream
             return true;
         }
 
-        ReadOnlySpan<char> stem;
-        if (name.EndsWith(".log", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".jtx", StringComparison.OrdinalIgnoreCase))
-        {
-            stem = name.AsSpan(0, name.Length - 4);
-        }
-        else
-        {
-            return false;
-        }
-
-        if (!stem.StartsWith(baseName, StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        ReadOnlySpan<char> digits = stem[baseName.Length..];
-        return digits.Length is 0 or 5 or 8 && digits.IndexOfAnyExcept(HexDigits) < 0;
+        return TryGetStem(name, out ReadOnlySpan<char> stem)
+            && stem.StartsWith(baseName, StringComparison.OrdinalIgnoreCase)
+            && IsGenerationSuffix(stem[baseName.Length..]);
     }
 
     private static readonly System.Buffers.SearchValues<char> HexDigits = System.Buffers.SearchValues.Create("0123456789ABCDEFabcdef");
 
     /// <summary>Opens the log set <paramref name="baseName"/> among the <c>*.log</c> files of a directory.</summary>
-    public static LogStream Open(string dir, string baseName, Signature? signLog = null, ILogger<LogStream>? logger = null) =>
-        Open(EseContext.LogFilesIn(dir).Select(p => EseFile.FromPath(p, keepOpen: false)), baseName, signLog, logger);
+    public static LogStream Open(string dir, string baseName, Signature? signLog = null) =>
+        Open(dir, baseName, signLog, NullLoggerFactory.Instance);
+
+    /// <summary><see cref="Open(string, string, Signature?)"/>, logging what is read to <paramref name="loggerFactory"/>.</summary>
+    public static LogStream Open(string dir, string baseName, Signature? signLog, ILoggerFactory loggerFactory) =>
+        Open(EseContext.LogFilesIn(dir).Select(p => EseFile.FromPath(p, keepOpen: false)), baseName, signLog, loggerFactory);
 
     /// <summary>
-    /// Takes the parts named "&lt;baseName&gt;.log" and "&lt;baseName&gt;NNNNN.log" (all unnamed parts when the base name is empty) and keeps those whose
+    /// Takes the parts named "&lt;baseName&gt;.log", "&lt;baseName&gt;XXXXX.log" and "&lt;baseName&gt;XXXXXXXX.log" (every part when the base name is empty) and keeps those whose
     /// 4096-byte header validates (logfile.md 3.1, 3.2). The generation comes from the header, never from the name. When
     /// <paramref name="signLog"/> is given, files of another log set (different signLog, JET_errBadLogSignature when the
     /// engine reads them) are not used.
     /// </summary>
-    public static LogStream Open(IEnumerable<EseFile> logs, string baseName, Signature? signLog = null, ILogger<LogStream>? logger = null)
+    public static LogStream Open(IEnumerable<EseFile> logs, string baseName, Signature? signLog = null) =>
+        Open(logs, baseName, signLog, NullLoggerFactory.Instance);
+
+    /// <summary><see cref="Open(IEnumerable{EseFile}, string, Signature?)"/>, logging what is read to <paramref name="loggerFactory"/>.</summary>
+    public static LogStream Open(IEnumerable<EseFile> logs, string baseName, Signature? signLog, ILoggerFactory loggerFactory)
     {
-        ILogger<LogStream> log = logger ?? NullLogger<LogStream>.Instance;
+        ArgumentNullException.ThrowIfNull(logs);
+        ArgumentNullException.ThrowIfNull(baseName);
+        ArgumentNullException.ThrowIfNull(loggerFactory);
+        ILogger<LogStream> log = loggerFactory.CreateLogger<LogStream>();
         var files = new Dictionary<int, EseFile>();
         var headers = new Dictionary<int, LogFileHeader>();
         var unusable = new List<string>();
@@ -174,14 +183,14 @@ public sealed partial class LogStream
             }
             catch (EseCorruptException ex)
             {
-                EseLog.LogFileInvalidHeader(log);
+                log.LogFileInvalidHeader(ex, path.Name);
                 unusable.Add($"{path.Name}: {ex.Message}");
                 continue;
             }
 
             if (signLog is { } wanted && h.SignLog != wanted)
             {
-                EseLog.LogFileOtherSet(log);
+                log.LogFileOtherSet(path.Name, h.Generation);
                 foreign[h.Generation] = path;
                 continue;
             }
@@ -193,7 +202,7 @@ public sealed partial class LogStream
 
             files[h.Generation] = path;
             headers[h.Generation] = h;
-            EseLog.LogGenerationHeaderOk(log);
+            log.LogGenerationHeaderOk(path.Name, h.Generation);
         }
 
         return new LogStream(new Dictionary<int, EseFile>(files.OrderBy(kv => kv.Key)), headers, unusable, foreign, baseName, log);

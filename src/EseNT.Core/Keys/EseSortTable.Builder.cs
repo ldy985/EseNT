@@ -1,6 +1,4 @@
-using System.Buffers.Binary;
 using EseNT.Core.Enums;
-using EseNT.Core.Exceptions;
 
 namespace EseNT.Core.Keys;
 

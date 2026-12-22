@@ -1,16 +1,8 @@
-using System.Buffers.Binary;
-using System.Diagnostics.CodeAnalysis;
-using EseNT.Core.Diagnostics;
+using EseNT.Core.Diagnostics.Internal;
 using EseNT.Core.Exceptions;
-using EseNT.Core.Keys;
 using EseNT.Core.Pages;
-using EseNT.Core.Records;
 using EseNT.Core.Redo.Internal;
-using EseNT.Core.Schema;
 using EseNT.Core.Storage;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-using EseLog = EseNT.Core.Diagnostics.Internal.EseLog;
 
 namespace EseNT.Core;
 
@@ -52,16 +44,16 @@ public sealed partial class EseDatabase
         {
             if (EseChecksum.TryCorrectPage(buf, pgno, CbPage, out int bit, out int count, out string? why))
             {
-                EseLog.PageCorrectedOnRead(Logger);
+                Logger.PageCorrectedOnRead(pgno);
                 Diagnostics.PageCorrected(pgno, count, bit);
                 return;
             }
 
-            EseLog.PageChecksumNotCorrectable(Logger);
+            Logger.PageChecksumNotCorrectable(pgno);
             throw new EseCorruptException($"{what}page {pgno}: {reason}; not correctable: {why}");
         }
 
-        EseLog.PageChecksumBad(Logger);
+        Logger.PageChecksumBad(pgno);
         throw new EseCorruptException($"{what}page {pgno}: {reason}");
     }
 
@@ -130,7 +122,7 @@ public sealed partial class EseDatabase
         var page = LoadVerified(pgno);
         if (expectedObjid is uint oid && page.Header.ObjidFdp != oid)
         {
-            EseLog.PageObjidMismatch(Logger);
+            Logger.PageObjidMismatch(pgno, page.Header.ObjidFdp, oid);
             throw new EseCorruptException($"page {pgno}: objidFDP {page.Header.ObjidFdp} != expected {oid}");
         }
 
@@ -162,7 +154,7 @@ public sealed partial class EseDatabase
                 throw new EseCorruptException($"overlay page {pgno} has {overlayBytes.Length} bytes");
             }
 
-            EseLog.PageFromOverlay(Logger);
+            Logger.PageFromOverlay(pgno);
             page = new Page(pgno, CbPage, overlayBytes);
         }
         else
@@ -177,7 +169,7 @@ public sealed partial class EseDatabase
             ReadFully(offset, buf);
             if (buf.AsSpan().IndexOfAnyExcept((byte)0) < 0)
             {
-                EseLog.PageUninitialized(Logger);
+                Logger.PageUninitialized(pgno);
                 throw new EseCorruptException($"page {pgno} is uninitialized (all zero)");
             }
 
@@ -188,7 +180,7 @@ public sealed partial class EseDatabase
                 throw new EseCorruptException($"large page {pgno} holds pgno {large.Pgno} in PGHDR2");
             }
 
-            EseLog.PageFromFile(Logger);
+            Logger.PageFromFile(pgno);
         }
 
         _cache.Add(page);

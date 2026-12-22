@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
+using EseNT.Core.Log;
 using EseNT.Core.Pages;
 
 namespace EseNT.Core.Redo.Internal;
@@ -45,17 +46,16 @@ internal sealed class PageImage
 
     private int HeaderSize => Small ? 40 : 80;
 
-    /// <summary>Record being replayed (set by RedoEngine.Process); kept as LastTouch for pagediff.</summary>
-    internal static string CurrentRecord = "";
+    private (LgPos Pos, LrType Type)? _lastTouch;
 
-    /// <summary>Last record that changed this page image (debug).</summary>
-    public string LastTouch { get; private set; } = "";
+    /// <summary>The last record that changed this page image, for the tool's page listings; empty when none did.</summary>
+    public string LastTouch => _lastTouch is { } last ? $"{last.Pos} lrtyp {(byte)last.Type}" : "";
 
-    /// <summary>Changes the image; the cached bytes are dropped.</summary>
-    public void Touch()
+    /// <summary>Notes that the record at <paramref name="pos"/> changed the image; the cached bytes are dropped.</summary>
+    public void Touch(LgPos pos, LrType type)
     {
         _bytes = null;
-        LastTouch = CurrentRecord;
+        _lastTouch = (pos, type);
     }
 
     /// <summary>Empty page (all zero, dbtime 0), as for pages beyond EOF or uninitialized (redo.md 3.4).</summary>

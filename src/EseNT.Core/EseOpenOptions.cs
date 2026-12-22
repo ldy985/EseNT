@@ -2,6 +2,7 @@ using EseNT.Core.Diagnostics;
 using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace EseNT.Core;
 
@@ -40,11 +41,20 @@ public sealed record EseOpenOptions
     public long PageCacheBytes { get; init; } = 64L * 1024 * 1024;
 
     /// <summary>
-    /// Where the readers of the database, its log files and the replay get their loggers; null logs nothing. Messages are
-    /// written on the thread that reads, possibly from several threads at once. Warning: something about the files (a page
-    /// corrected, a header copy not used); Trace: one message per page, log sector or long value read.
+    /// Where the readers of the database, its log files and the replay get their loggers; the default logs nothing. Messages
+    /// are written on the thread that reads, possibly from several threads at once. Warning: something about the files (a
+    /// page corrected, a header copy not used); Debug: a choice the replay made; Trace: one message per page, log sector or
+    /// long value read. Keys and row contents are never logged.
     /// </summary>
-    public ILoggerFactory? LoggerFactory { get; init; }
+    public ILoggerFactory LoggerFactory
+    {
+        get;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            field = value;
+        }
+    } = NullLoggerFactory.Instance;
 
     /// <summary>Default options (strict).</summary>
     public static EseOpenOptions Default { get; } = new();

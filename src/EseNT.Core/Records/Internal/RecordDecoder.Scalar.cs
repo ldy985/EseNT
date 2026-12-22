@@ -20,7 +20,7 @@ internal static partial class RecordDecoder
         return size;
     }
 
-    /// <summary>Converts raw column bytes (no header) to a typed value (record.md 3.1, 4.7). The length is validated against the type.</summary>
+    /// <summary>Decompresses stored column bytes (compression.md) and converts them with <see cref="Scalar"/>.</summary>
     private static object? CompressedScalar(TableDef table, ColumnDef c, ReadOnlySpan<byte> stored)
     {
         // The plain bytes live only until the value is built from them: on the stack when small, else in a pooled array.
@@ -41,6 +41,7 @@ internal static partial class RecordDecoder
         }
     }
 
+    /// <summary>Converts raw column bytes (no header) to a typed value (record.md 3.1, 4.7). The length is validated against the type.</summary>
     public static object? Scalar(TableDef table, ColumnDef c, ReadOnlySpan<byte> b)
     {
         switch (c.Coltyp)

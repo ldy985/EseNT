@@ -184,6 +184,58 @@ public class EseFileTests
         Assert.Equal(4096u, header.PageSize);
     }
 
+    /// <summary>Log file names (log.cxx:43-44): the base name is the first three characters, also when they are hex digits.</summary>
+    [Theory]
+    [InlineData("edb.log", "edb")]
+    [InlineData("edb0001A.log", "edb")]
+    [InlineData("edb0010001A.log", "edb")]
+    [InlineData("EDB00001.LOG", "EDB")]
+    [InlineData("abc00001.jtx", "abc")]
+    [InlineData("tst00000001.log", "tst")]
+    [InlineData("", "")]
+    [InlineData("edbtmp.log", null)]
+    [InlineData("edb0001.log", null)]
+    [InlineData("edbres00001.jrs", null)]
+    [InlineData("edb.chk", null)]
+    [InlineData("db.log", null)]
+    public void LogStream_BaseNameOf_IsTheFirstThreeCharacters(string name, string? expected)
+    {
+        using EseFile file = EseFile.FromStream(new MemoryStream(), name);
+        Assert.Equal(expected, Log.LogStream.BaseNameOf(file));
+        if (expected is not null)
+        {
+            Assert.True(Log.LogStream.BelongsTo(file, expected));
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(0x13F)]
+    public void ReadDbHeaderGenerations_FileTooShort_IsCorrupt(int length)
+    {
+        string path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(path, new byte[length]);
+            Assert.Throws<EseCorruptException>(() => Log.ReplayHeader.ReadDbHeaderGenerations(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    /// <summary>Running out of memory says something about the process, not about the file.</summary>
+    [Fact]
+    public void EseGuard_OnlyUncheckedOperations_CountAsMalformedData()
+    {
+        Assert.True(Diagnostics.Internal.EseGuard.IsBackstop(new ArgumentOutOfRangeException()));
+        Assert.True(Diagnostics.Internal.EseGuard.IsBackstop(new OverflowException()));
+        Assert.False(Diagnostics.Internal.EseGuard.IsBackstop(new InsufficientMemoryException()));
+        Assert.False(Diagnostics.Internal.EseGuard.IsBackstop(new EseCorruptException("x")));
+        Assert.False(Diagnostics.Internal.EseGuard.IsBackstop(new ObjectDisposedException("x")));
+    }
+
     /// <summary>Not a file, and at most 333 bytes per read.</summary>
     private sealed class ShortReadStream(byte[] data) : MemoryStream(data, writable: false)
     {

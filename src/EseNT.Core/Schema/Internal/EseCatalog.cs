@@ -40,20 +40,20 @@ internal static class EseCatalog
         };
 
         void Fixed(string name, uint fid, JetColtyp coltyp, uint cb, ushort off) =>
-            t.Columns.Add(new ColumnDef
+            t.ColumnList.Add(new ColumnDef
             {
                 Name = name, ColumnId = fid, Coltyp = coltyp, CbMax = cb, CodePage = CodePage.None,
                 FieldFlags = 0, FixedOffset = off,
             });
 
         void Var(string name, uint fid, JetColtyp coltyp, CodePage cp) =>
-            t.Columns.Add(new ColumnDef
+            t.ColumnList.Add(new ColumnDef
             {
                 Name = name, ColumnId = fid, Coltyp = coltyp, CbMax = 255, CodePage = cp, FieldFlags = 0, FixedOffset = 0,
             });
 
         void Tagged(string name, uint fid, JetColtyp coltyp, CodePage cp) =>
-            t.Columns.Add(new ColumnDef
+            t.ColumnList.Add(new ColumnDef
             {
                 Name = name, ColumnId = fid, Coltyp = coltyp, CbMax = 0, CodePage = cp, FieldFlags = 0, FixedOffset = 0,
             });
@@ -107,7 +107,7 @@ internal static class EseCatalog
         }
         catch (EseCorruptException ex) when (db.Options.AllowShadowCatalogFallback)
         {
-            db.Diagnostics.CatalogReadFromShadow($"MSysObjects could not be read ({ex.Message}); MSysObjectsShadow used");
+            db.Diagnostics.CatalogReadFromShadow(ex);
             records = ReadRecords(db, ShadowRootPgno, ShadowObjid);
         }
 
@@ -170,7 +170,7 @@ internal static class EseCatalog
         }
     }
 
-    /// <summary>The code page of a column record. The engine keeps FIELD.cp as a USHORT (srcinc	db.hxx:322; cat.cxx:6074 takes the low 16 bits of the cell); a cell outside 0..65535 is refused.</summary>
+    /// <summary>The code page of a column record. The engine keeps FIELD.cp as a USHORT (src\inc\tdb.hxx:322; cat.cxx:6074 takes the low 16 bits of the cell); a cell outside 0..65535 is refused.</summary>
     private static CodePage CodePageOf(long cell, long columnId) =>
         cell is >= 0 and <= ushort.MaxValue
             ? (CodePage)(ushort)cell
@@ -321,12 +321,12 @@ internal static class EseCatalog
                     break;
 
                 case (long)SysObj.Callback:
-                    EseLog.CatalogCallbackIgnored(db.Logger);
+                    db.Logger.CatalogCallbackIgnored(owner);
                     break;
 
                 case (long)SysObj.SlvAvailObsolete:
                 case (long)SysObj.SlvOwnerMapObsolete:
-                    EseLog.CatalogSlvIgnored(db.Logger); // cat.hxx:34-35 obsolete sysobj types
+                    db.Logger.CatalogSlvIgnored(owner); // cat.hxx:34-35 obsolete sysobj types
                     break;
 
                 default:
@@ -371,19 +371,19 @@ internal static class EseCatalog
                     }
                 }
 
-                t.Columns.AddRange(cols);
+                t.ColumnList.AddRange(cols);
             }
 
             if (deleted.TryGetValue(objid, out var dels))
             {
-                t.DeletedColumns.AddRange(dels);
+                t.DeletedColumnList.AddRange(dels);
             }
 
             if (indexes.TryGetValue(objid, out var idxs))
             {
                 // Primary index first (fidb 0x20).
                 idxs.Sort((a, b) => b.Fidb.HasFlag(IdbFlags.Primary).CompareTo(a.Fidb.HasFlag(IdbFlags.Primary)));
-                t.Indexes.AddRange(idxs);
+                t.IndexList.AddRange(idxs);
             }
 
             // A table with no primary index is a sequential table (cat.cxx:8540-8553): legal, rows live at the table's pgnoFDP.
@@ -414,12 +414,12 @@ internal static class EseCatalog
             if (template.Columns.Any(tc => !tc.FieldFlags.HasFlag(FieldFlags.TemplateColumnEse98)))
             {
                 t.IsEse97Derived = true;
-                EseLog.CatalogEse97Derived(db.Logger);
+                db.Logger.CatalogEse97Derived(t.Name);
             }
 
             foreach (var tc in template.Columns)
             {
-                t.Columns.Add(new ColumnDef
+                t.ColumnList.Add(new ColumnDef
                 {
                     Name = tc.Name,
                     ColumnId = tc.ColumnId | 0x80000000u,

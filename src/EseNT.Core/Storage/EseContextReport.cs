@@ -2,7 +2,7 @@
 
 namespace EseNT.Core.Storage;
 
-/// <summary>Result of <see cref="EseContext.Validate"/>.</summary>
+/// <summary>Result of <see cref="EseContext.Validate()"/>.</summary>
 /// <param name="Header">The database header, or null when it could not be read.</param>
 /// <param name="NeedsReplay">True when the database was not shut down cleanly and its logs must be replayed.</param>
 /// <param name="ReplayStart">Where replay would start (the checkpoint, or the first record of the lowest generation), when known.</param>

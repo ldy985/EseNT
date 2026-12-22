@@ -23,12 +23,17 @@ public static class ReplayHeader
     }
 
     /// <summary>Reads the checkpoint: copy 1 at offset 0, copy 2 at 4096; first copy with a valid checksum and filetype 4 wins.</summary>
-    public static Checkpoint ReadCheckpoint(EseFile file, ILogger? logger = null) => ReadCheckpoint(file, out _, logger);
+    public static Checkpoint ReadCheckpoint(EseFile file) => ReadCheckpoint(file, out _);
 
     /// <summary>Reads the checkpoint and reports which copy (1 or 2) was used.</summary>
-    public static Checkpoint ReadCheckpoint(EseFile file, out int copy, ILogger? logger = null)
+    public static Checkpoint ReadCheckpoint(EseFile file, out int copy) => ReadCheckpoint(file, out copy, NullLoggerFactory.Instance);
+
+    /// <summary>Reads the checkpoint, reports which copy (1 or 2) was used, and logs a copy that is not usable to <paramref name="loggerFactory"/>.</summary>
+    public static Checkpoint ReadCheckpoint(EseFile file, out int copy, ILoggerFactory loggerFactory)
     {
-        ILogger log = logger ?? NullLogger.Instance;
+        ArgumentNullException.ThrowIfNull(file);
+        ArgumentNullException.ThrowIfNull(loggerFactory);
+        ILogger log = loggerFactory.CreateLogger(typeof(ReplayHeader));
         byte[] buf = new byte[Checkpoint.Size];
         for (copy = 1; copy <= 2; copy++)
         {
@@ -40,13 +45,13 @@ public static class ReplayHeader
             var checkpoint = new Checkpoint(buf);
             if (checkpoint.Checksum != (uint)LogChecksum.Legacy(buf, 0))
             {
-                EseLog.CheckpointChecksumBad(log, copy);
+                log.CheckpointChecksumBad(copy);
                 continue;
             }
 
             if (checkpoint.FileType != JetFileType.Checkpoint)
             {
-                EseLog.CheckpointWrongFileType(log, copy);
+                log.CheckpointWrongFileType(copy);
                 continue;
             }
 
@@ -60,11 +65,16 @@ public static class ReplayHeader
     /// Reads lGenMinRequired (0x128), lGenMaxRequired (0x12C) and dbstate (0x34) from the primary database header
     /// (dbheader.md 2.1). Only the fixed offsets are used; the header checksum is not verified here.
     /// </summary>
+    /// <exception cref="EseCorruptException">The file is shorter than these fields.</exception>
     public static (int GenMin, int GenMax, JetDbState DbState) ReadDbHeaderGenerations(string edbPath)
     {
         using EseFile file = EseFile.FromPath(edbPath);
         byte[] buf = new byte[0x140];
-        file.TryReadExactly(0, buf);
+        if (!file.TryReadExactly(0, buf))
+        {
+            throw new EseCorruptException($"{file.DisplayName}: too short for a database header");
+        }
+
         return (
             BinaryPrimitives.ReadInt32LittleEndian(buf.AsSpan(0x128)),
             BinaryPrimitives.ReadInt32LittleEndian(buf.AsSpan(0x12C)),

@@ -1,16 +1,9 @@
-using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using EseNT.Core;
 using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
-using EseNT.Core.Log;
-using EseNT.Core.Pages;
-using EseNT.Core.Records;
 using EseNT.Core.Redo;
-using EseNT.Core.Schema;
 using EseNT.Core.Storage;
-using Microsoft.Extensions.Logging;
 
 namespace EseNT.Cli;
 
@@ -37,7 +30,7 @@ internal static partial class Program
 
     /// <summary>
     /// validate &lt;edb&gt; [log file name to leave out]: builds a context over short-read streams and prints
-    /// <see cref="EseContext.Validate"/>. With "tiny" as the path the database is a 10-byte stream.
+    /// <see cref="EseContext.Validate()"/>. With "tiny" as the path the database is a 10-byte stream.
     /// </summary>
     internal static int ValidateContext(string path, string? leaveOut)
     {

@@ -3,7 +3,6 @@ using EseNT.Core.BTree;
 using EseNT.Core.Diagnostics.Internal;
 using EseNT.Core.Exceptions;
 using EseNT.Core.Schema;
-using EseLog = EseNT.Core.Diagnostics.Internal.EseLog;
 
 namespace EseNT.Core.Values.Internal;
 
@@ -41,7 +40,7 @@ internal sealed class EseLongValueStream : Stream
 
         _chunkKey = new byte[lidKey.Length + 4];
         lidKey.CopyTo(_chunkKey, 0);
-        EseLog.LongValueStreamOpened(db.Logger);
+        db.Logger.LongValueStreamOpened(table.Name, _size);
     }
 
     public override bool CanRead => true;

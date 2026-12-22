@@ -107,20 +107,9 @@ public sealed class BTreeCursor
             _hasLast = false;
             _hops = 0;
             Page leaf = Descend(key, leftmost: false);
-            int count = leaf.Header.ItagMicFree;
-            int target = count;
-            ReadOnlySpan<byte> prefix = leaf.CommonPrefix();
-            for (int itag = leaf.Header.CtagReserved; itag < count; itag++)
-            {
-                if (leaf.ReadNode(itag, prefix).CompareKeyTo(key) >= 0)
-                {
-                    target = itag;
-                    break;
-                }
-            }
 
-            // When every node on this leaf is smaller, target == count and MoveNext continues on the next leaf.
-            SetPosition(leaf, target);
+            // When every node on this leaf is smaller, the position is after the last one and MoveNext continues on the next leaf.
+            SetPosition(leaf, FirstNodeFrom(leaf, key, orEqual: true, leaf.Header.CtagReserved, leaf.Header.ItagMicFree));
             return MoveNext() && Key.SequenceEqual(key);
         }
         catch (Exception ex) when (EseGuard.IsBackstop(ex))
@@ -273,19 +262,9 @@ public sealed class BTreeCursor
 
             ReadOnlySpan<byte> prefix = page.CommonPrefix();
             int first = page.Header.CtagReserved;
-            int childItag = first;
-            if (!leftmost)
-            {
-                childItag = first + count - 1;
-                for (int itag = first; itag < childItag; itag++)
-                {
-                    if (page.ReadNode(itag, prefix).CompareKeyTo(key) > 0)
-                    {
-                        childItag = itag;
-                        break;
-                    }
-                }
-            }
+
+            // The last node's key is not compared: it is +infinity.
+            int childItag = leftmost ? first : FirstNodeFrom(page, key, orEqual: false, first, first + count - 1);
 
             Node child = page.ReadNode(childItag, prefix);
             if (child.Data.Length != 4)
@@ -303,6 +282,31 @@ public sealed class BTreeCursor
         }
 
         return page;
+    }
+
+    /// <summary>
+    /// Binary search over the nodes of a page (deleted ones included: they are in key order too): the tag of the first node
+    /// in [<paramref name="low"/>, <paramref name="high"/>) whose key is greater than <paramref name="key"/>, or equal to it
+    /// when <paramref name="orEqual"/>; <paramref name="high"/> when there is none.
+    /// </summary>
+    private static int FirstNodeFrom(Page page, ReadOnlySpan<byte> key, bool orEqual, int low, int high)
+    {
+        ReadOnlySpan<byte> prefix = page.CommonPrefix();
+        while (low < high)
+        {
+            int middle = low + ((high - low) / 2);
+            int order = page.ReadNode(middle, prefix).CompareKeyTo(key);
+            if (order > 0 || (order == 0 && orEqual))
+            {
+                high = middle;
+            }
+            else
+            {
+                low = middle + 1;
+            }
+        }
+
+        return low;
     }
 
     /// <summary>Sets the cursor so that the next MoveNext examines tag <paramref name="itag"/> on <paramref name="leaf"/>.</summary>

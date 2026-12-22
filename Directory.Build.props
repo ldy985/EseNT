@@ -2,7 +2,8 @@
 
   <!-- All projects -->
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <!-- net11.0 is the main target; net10.0 is for consumers that are not there yet. The tests run on both. -->
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -63,6 +64,8 @@
 
   <PropertyGroup Condition="'$(IsTestProject)' == 'true'">
     <OutputType>Exe</OutputType>
+    <!-- The allocation tests measure optimized code: the first JIT tier of net10.0 boxes the operands of Enum.HasFlag. -->
+    <TieredCompilationQuickJit>false</TieredCompilationQuickJit>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(IsTestProject)' == 'true'">

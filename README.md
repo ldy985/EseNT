@@ -1,13 +1,14 @@
 # EseNT
 
 Read-only reader for ESE (Extensible Storage Engine, esent.dll) database files, written from the specification in
-`docs\spec\` (recovered from Microsoft's published ESE source and esent.dll 10.0.26100). Pure managed C#, BCL only, target net11.0. Clean databases are read from their pages; dirty-shutdown
+`docs\spec\` (recovered from Microsoft's published ESE source and esent.dll 10.0.26100). Pure managed C#, BCL only, targets net11.0 and net10.0
+(on net10.0 with a reference to Microsoft.Extensions.Logging.Abstractions, which net11.0 includes). Clean databases are read from their pages; dirty-shutdown
 databases (dbstate 2) have their logs replayed in memory and uncommitted sessions undone. Nothing is ever written to the
 database, its logs, or any sample file.
 
 ## Layout
 
-- `EseNT.slnx`, `global.json`, `Directory.Build.props` (settings shared by every project: net11.0, warnings as errors,
+- `EseNT.slnx`, `global.json`, `Directory.Build.props` (settings shared by every project: net10.0 and net11.0, warnings as errors,
   analyzers, what a `.Tests` and a `.Testing` project get), `Directory.Packages.props` (package versions),
   `.github\` (CI build and default tests, dependabot).
 - `src\EseNT.Core\` class library, one type per file:
@@ -55,7 +56,7 @@ database, its logs, or any sample file.
   access; `Checks`: whole-database checks against engine dumps; `Fuzz`: the corruption run), referenced by every test
   project through `Directory.Build.props`. See "Tests".
 - `samples\` the data of the default tests (53 MB), copied next to the test binaries as `Resources\`.
-- `tools\` `Invoke-Gates.ps1` (the whole verification in one run), `MakeTestResources.cs` (rebuilds `samples`).
+- `tools\` file-based C# apps: `Gates.cs` (the whole verification in one run), `MakeTestResources.cs` (rebuilds `samples`).
 - `docs\spec\` the format specification, one document per area; `docs\spec\UNVERIFIED.md` lists what no sample verifies.
 - `docs\SPEC_GAPS.md` spec gaps and source lookups (Phase 1 and Phase 2 rules, untested paths).
 - `docs\RESULTS.md` results per sample, negative controls, pagediff categories, record-type table.
@@ -132,7 +133,9 @@ Rows by a column value, without choosing an index or building a key:
 that leaves out rows with NULLs where that could hide a match, and for Unicode text only with the sorting weight table),
 else it reads every row and compares. The value may be of any type key building converts to the column's type. Either way the result is the same: the rows whose stored value is equal (any value of
 a multi-valued column), each once. Equal means the same stored value: text by its characters, binary by its bytes, floats
-by their bits (0.0 and -0.0 are different values, a NaN equals the same NaN).
+by their bits (0.0 and -0.0 are different values, a NaN equals the same NaN). `null` finds the rows without a value, in a
+multi-valued column too. A character that a code page 1252 column cannot hold is an `ArgumentException`, not a search for a
+similar one.
 
 Typed access on a row (names are case-insensitive):
 
@@ -158,9 +161,11 @@ From streams (nothing in the library touches the file system on this path):
     using var db = EseDatabase.Open(context, new EseOpenOptions { Recovery = EseRecoveryMode.Replay });
 
 - Streams must be readable and seekable. Reads are positional and serialized per stream; short reads are handled. Pass
-  `leaveOpen: true` to keep ownership of a stream. The context is owned by the caller and must outlive the database.
+  `leaveOpen: true` to keep ownership of a stream. The context is owned by the caller and must outlive the database;
+  `EseDatabase.Open(context, leaveOpen: false)` hands it over instead (disposed with the database, or when the open fails).
 - A log's generation is taken from its header, never from its name. Names are used for messages and, as in the engine, to group a
-  log set by base name ("edb" for edb.log, edb0001A.log, edb.chk; `.jtx` / `.jcp` are accepted too). A directory in a name is
+  log set by base name: the first three characters, followed by nothing, 5 or 8 hex digits ("edb" for edb.log, edb0001A.log,
+  edb0010001A.log, edb.chk; `.jtx` / `.jcp` are accepted too). A directory in a name is
   dropped. An unnamed part matches any set, so with unnamed parts only the log signature in each header decides.
 - Checkpoint and log parts are only needed for a database that was not shut down cleanly. Without a usable checkpoint, replay
   starts at the lowest generation present, as the engine does.
@@ -174,7 +179,7 @@ bytes per read; its dumps are identical to the path-based run.
 
 ## Tests
 
-    dotnet test --project src\EseNT.Core.Tests -c Release
+    dotnet test --project src\EseNT.Core.Tests -c Release        # on net10.0 and net11.0; -f net11.0 for one of them
 
 `EseNT.Core.Tests` (xUnit v3 on Microsoft.Testing.Platform) runs in-process on the data in the `samples` folder (53 MB,
 copied next to the test binaries as `Resources`) and takes about ten seconds. Every expectation in
@@ -210,13 +215,13 @@ The full sweeps are explicit tests (`SweepTests`), run on request over the datas
 | `review\out\sortkey_corpora` | `oracle_*.jsonl` from `verify\New-SortKeyCorpora.ps1` | every key against Windows; damaged weight tables |
 | `sample\golden.sums` | recorded hashes | every output of the reader hashed against the recorded baseline |
 
-    .\tools\Invoke-Gates.ps1 -Dataset N:\refs\esent
+    dotnet run tools\Gates.cs -- N:\refs\esent
 
-runs the clean build, the default tests, the sweeps and the golden test (without a dataset: the build and the default
-tests only). `ESE_SWEEP_SUMMARY` names a file the sample
+runs the clean build, the default tests on both frameworks, and then the sweeps (net11.0) and the golden test (both) at the
+same time, each group in its own process (without a dataset: the build and the default tests only). `ESE_SWEEP_SUMMARY` names a file the sample
 sweep writes its per-database counts to. The golden test writes its dumps of the real databases into a `_golden_*` folder
 under `sample\real` and deletes it when it ends. One sweep by hand:
-`dotnet test --project src\EseNT.Core.Tests -c Release --filter-method "*SweepTests.Samples_*" -- -explicit only`.
+`dotnet test --project src\EseNT.Core.Tests -c Release -f net11.0 --filter-method "*SweepTests.Samples_*" -- -explicit only`.
 
 ## Build
 
@@ -285,7 +290,7 @@ Failures that originate in `Redo\` or `Log\` code are counted separately as "out
 ## Options and diagnostics
 
     var opt = new EseOpenOptions { CorrectSingleBitErrors = true, AllowShadowCatalogFallback = false,
-                                   LoggerFactory = loggerFactory };   // any Microsoft.Extensions.Logging factory; null logs nothing
+                                   LoggerFactory = loggerFactory };   // any Microsoft.Extensions.Logging factory; the default logs nothing
     using var db = EseDatabase.Open(path, opt);
     db.Diagnostics.CorrectedPages  // (pgno, bit) of every in-memory single-bit correction
     db.Diagnostics.CatalogFromShadow, db.Diagnostics.BackstopConversions
@@ -293,9 +298,10 @@ Failures that originate in `Redo\` or `Log\` code are counted separately as "out
 Defaults are strict: a failing checksum is an error, a failing primary catalog is an error. A corrected page, a shadow catalog or header
 and a header copy mismatch are always logged as a warning where they happen, never silent; the first two are also results on
 `Diagnostics`. The page, long-value, log-file and replay readers log one Trace message per unit read (categories `EseNT.Core.EseDatabase`,
-`EseNT.Core.Log.LogStream`, `EseNT.Core.Redo.RedoEngine`); the messages are source generated (`Diagnostics\EseLog.cs`). The library keeps
-no list of messages and no counters: `EseNT.Cli` counts the messages itself (`CounterLog`) for its `.stats.txt` files. `LogStream.Open`
-on its own takes an `ILogger<LogStream>`. There is no global mutable state.
+`EseNT.Core.Log.LogStream`, `EseNT.Core.Redo.Internal.RedoEngine`); the messages are source generated (`Diagnostics\Internal\EseLog.cs`). The library keeps
+no list of messages and no counters: `EseNT.Cli` counts the messages itself (`CounterLog`) for its `.stats.txt` files. `LogStream.Open`,
+`ReplayHeader.ReadCheckpoint` and `EseContext.Validate` take an `ILoggerFactory` when used on their own. Messages name pages, log
+positions, tables and sizes, never keys or row contents. There is no global mutable state.
 
 ## Thread-safety contract
 
@@ -345,7 +351,7 @@ differences with counts and one example each.
 
 ## Rules for working with the samples
 
-- `tools\Invoke-Gates.ps1` is the whole verification in one run (see "Tests").
+- `dotnet run tools\Gates.cs` is the whole verification in one run (see "Tests").
 - The golden test (`SweepTests.Golden_EveryOutputEqualsTheBaseline`) runs the regression in all three modes, dumps the four
   real databases and scans their logs, hashes every output and compares with `sample\golden.sums` of the dataset: a refactor must not
   change any of them.

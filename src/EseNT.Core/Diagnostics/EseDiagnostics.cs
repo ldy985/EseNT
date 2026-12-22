@@ -1,5 +1,5 @@
 ﻿using System.Collections.Concurrent;
-using EseNT.Core.Storage;
+using EseNT.Core.Diagnostics.Internal;
 using Microsoft.Extensions.Logging;
 
 namespace EseNT.Core.Diagnostics;
@@ -35,18 +35,18 @@ public sealed class EseDiagnostics
             _corrected.Enqueue((pgno, bit));
         }
 
-        Internal.EseLog.PageBitCorrected(_logger, pgno, count, bit);
+        _logger.PageBitCorrected(pgno, count, bit);
     }
 
-    internal void CatalogReadFromShadow(string message)
+    internal void CatalogReadFromShadow(Exception primaryFailure)
     {
         Volatile.Write(ref _catalogFromShadow, 1);
-        Internal.EseLog.CatalogFromShadow(_logger, message);
+        _logger.CatalogFromShadow(primaryFailure);
     }
 
-    internal void Backstop(string message, Exception exception)
+    internal void Backstop(Exception exception)
     {
         Interlocked.Increment(ref _backstop);
-        Internal.EseLog.BackstopConversion(_logger, message, exception);
+        _logger.BackstopConversion(exception);
     }
 }

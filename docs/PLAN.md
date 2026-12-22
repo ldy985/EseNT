@@ -17,6 +17,8 @@ places where the specification was wrong or silent are in `SPEC_GAPS.md`; what n
 | Log records as native structures | done | RESULTS 18 |
 | Repository layout: `EseNT.*` projects, `docs\`, `samples\`, `EseNT.Testing`, one dataset variable, git | done | RESULTS 19 |
 | Folders by kind: `Enums\`, `Headers\`, `BTree\`, `Values\`, `Internal\`; large files split into partials | done | RESULTS 20 |
+| Review of the whole project and its fixes: three wrong results, replay undo, lookups, logging, read-only schema | done | RESULTS 21 |
+| net10.0 next to net11.0, tested on both | done | RESULTS 22 |
 
 ## Open
 
@@ -29,16 +31,21 @@ Against the coding guidelines:
   and Spectre.Console.Cli, and Humanizer for byte sizes. Its text output is part of the golden baseline, so the baseline
   has to be re-recorded with that change.
 - **Row values allocate.** There is no span accessor for a column value; the span layer is `Node`, `BTreeCursor` and
-  decompression.
+  decompression. Such an accessor would also give the stored byte of a Bit column (the engine writes 0xFF for true; the
+  typed value is a `bool` and loses it).
 - **Benchmarks.** No BenchmarkDotNet project yet.
 - **Tables.** `LogRecordTable` and the record size rules are written by hand from `logapi.hxx`, not generated from an
   exported table.
-- **Folders inside the library.** No `Abstractions\` or `Generated\` (nothing is generated yet, see "Tables").- **Project files.** `EseNT.Cli.csproj` also sets OutputType, IsPackable and the AOT / trim switches.
+- **Folders inside the library.** No `Abstractions\` or `Generated\` (nothing is generated yet, see "Tables").
+- **Project files.** `EseNT.Cli.csproj` also sets OutputType, IsPackable and the AOT / trim switches.
 - **Sweeps without a dataset.** The explicit sweep tests fail when `ESENT_DATASET` is not set; the guidelines ask for a
   skip. They fail on purpose (a sweep must not pass without reading anything).
 - **Test project per library.** `EseNT.Cli` has no `EseNT.Cli.Tests`; its dump and compare code is exercised through
   `EseNT.Testing` by `EseNT.Core.Tests`.
 
+Before publishing:
+
+- **LICENSE.** The packages declare MIT (`Directory.Build.props`), but the repository has no LICENSE file.
 Untested by any fixture:
 
 - `LrDetachDb`, `LrEmptyTree` with `EmptyPage`; the refusal of a log record shorter than its fixed part.

@@ -1,9 +1,11 @@
 ﻿using EseNT.Core.Enums;
-using EseNT.Core.Storage;
 
 namespace EseNT.Core.Exceptions;
 
-/// <summary>The database is not in clean-shutdown state. Recovery (log replay) is not implemented.</summary>
+/// <summary>
+/// The database is not in clean-shutdown state and the caller asked for one that is (<see cref="EseDatabase.OpenClean"/>,
+/// <see cref="EseRecoveryMode.RequireClean"/>). The other recovery modes open it.
+/// </summary>
 public sealed class EseDirtyDatabaseException : EseException
 {
     /// <summary>Creates the exception for a database whose dbstate is not CleanShutdown.</summary>

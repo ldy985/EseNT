@@ -1,12 +1,8 @@
 using System.Buffers.Binary;
-using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-using System.Text.RegularExpressions;
 using EseNT.Core.Diagnostics.Internal;
 using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
-using EseNT.Core.Headers;
 using EseNT.Core.Log.Internal;
 using EseNT.Core.Log.Records;
 using EseNT.Core.Storage;
@@ -101,7 +97,7 @@ public sealed partial class LogStream
         int gen = h.Generation;
         var list = new List<LogRecord>();
         byte[] file = part.ReadAll();
-        EseLog.LogGenerationRead(log);
+        log.LogGenerationRead(gen);
         bool abrupt = file.Length != (long)h.CsecLGFile * CbSec;
         int csecAvail = file.Length / CbSec;
         if (Math.Min(h.CsecLGFile - 1, csecAvail) > ushort.MaxValue + 1)
@@ -121,7 +117,7 @@ public sealed partial class LogStream
                 int cmp = SegPos(sector).CompareTo(new LgPos(gen, (ushort)isec, 0));
                 if (cmp < 0)
                 {
-                    EseLog.LogSectorStale(log);
+                    log.LogSectorStale(gen, isec);
                     emptySeen = true;
                     continue;
                 }
@@ -136,7 +132,7 @@ public sealed partial class LogStream
                     throw new EseCorruptException($"{path}: valid sector {isec} after an empty sector (JET_errLogFileCorrupt)");
                 }
 
-                EseLog.LogSectorValid(log);
+                log.LogSectorValid(gen, isec);
                 good.Add((isec, null));
                 acc ^= stored;
                 continue;
@@ -144,14 +140,14 @@ public sealed partial class LogStream
 
             if (isec != 1 && stored == LogChecksum.Compute(sector, (uint)(isec - 1)))
             {
-                EseLog.LogSectorShadow(log);
+                log.LogSectorShadow(gen, isec);
                 emptySeen = true;
                 continue;
             }
 
             if (sector.IndexOfAnyExcept((byte)0) < 0)
             {
-                EseLog.LogSectorZero(log);
+                log.LogSectorZero(gen, isec);
                 emptySeen = true;
                 continue;
             }
@@ -168,7 +164,7 @@ public sealed partial class LogStream
                 if (BinaryPrimitives.ReadUInt64LittleEndian(sh) == LogChecksum.Compute(sh, (uint)isec)
                     && SegPos(sh).CompareTo(new LgPos(gen, (ushort)isec, 0)) == 0)
                 {
-                    EseLog.LogSectorRepaired(log);
+                    log.LogSectorRepaired(gen, isec);
                     good.Add((isec, sh.ToArray()));
                     acc ^= BinaryPrimitives.ReadUInt64LittleEndian(sh);
                     continue;
@@ -204,7 +200,7 @@ public sealed partial class LogStream
                     pos += LrFragment.Size + n;
                     if (pending.Length == pendingTotal)
                     {
-                        EseLog.LogFragmentReassembled(log);
+                        log.LogFragmentReassembled(pendingPos);
                         list.Add(new LogRecord(pendingPos, pending));
                         pending = null;
                     }
@@ -232,7 +228,7 @@ public sealed partial class LogStream
 
                     pendingPos = new LgPos(gen, (ushort)isec, (ushort)pos);
                     pending = sector.Slice(pos + LrFragmentBegin.Size, n).ToArray();
-                    EseLog.LogFragmentBegin(log);
+                    log.LogFragmentBegin(pendingPos);
                     pos = CbSec;
                     continue;
                 }
@@ -255,7 +251,7 @@ public sealed partial class LogStream
 
         if (pending is not null)
         {
-            EseLog.LogOpenFragmentDropped(log);
+            log.LogOpenFragmentDropped(pendingPos);
         }
 
         return (list, acc, abrupt);

@@ -1096,3 +1096,46 @@ after that commit; the full gate was then run again on the tree with the new nam
 
 Largest files now: `RedoEngine.Split.cs` (595 lines), `EseSortTable.Builder.cs` (592, one nested type),
 `DatabaseHeader.cs` (560, one structure).
+
+## 21. Review of the project and its fixes (2026-12-22)
+
+Three wrong results, each reproduced on the samples before the fix and now covered by a default test:
+
+| What | Before | After | Test |
+|---|---|---|---|
+| `FindRows(column, null)` on a multi-valued column (7 columns, 49 rows without a value in the samples) | 0 rows | 49 | `ApiTests.FindRows_Null_FindsRowsWithoutAValueInAMultiValuedColumn`, and the oracle of `Checks.FindTest` |
+| Exact search on a code page 1252 column for a character the code page lacks (U+0100) | the rows holding the similar `A` (7) | `ArgumentException` | `ApiTests.CodePageText_*` |
+| Dirty database without a checkpoint whose logs have 8-digit names (3 of the 4 dirty samples, renamed in memory) | refused, "2 log sets match" | opens, same rows as with the checkpoint | `EseDatabaseOpenTests.Open_DirtyDatabaseWithoutACheckpoint_FindsItsLogSet` |
+
+The last one came from separating base name and digits by pattern. A base name has exactly 3 characters
+(JET_paramBaseName), which is now the rule, so "edb", itself hex digits, is not ambiguous either.
+
+Other changes:
+
+- Replay undo: debug output of row keys removed (an exception message no longer has key bytes either); a node is matched by
+  key and, on a non-unique tree, always by its data; the pages of a tree are looked up through an index built per undo
+  pass instead of scanning the whole overlay per operation. `PageImage` has no static state.
+- `BTreeCursor`: binary search within a page for seek and descend.
+- `EseGuard`: running out of memory is no longer reported as damaged data. `ReadDbHeaderGenerations` refuses a file too short for a header.
+- Logging: extension-style messages that name the page, log position, table or size; `ILoggerFactory` at every public
+  entry point (`LogStream.Open`, `ReplayHeader.ReadCheckpoint`, `EseContext.Validate`), never null in `EseOpenOptions`.
+- API: `TableDef.Columns`, `DeletedColumns` and `Indexes` are read-only collections; `EseDatabase.Open(context, leaveOpen)`
+  can take ownership of the context.
+- Leftovers of the split: 180 unused usings, doc comments attached to the wrong member, damaged source references.
+- `tools\Gates.cs` replaces `tools\Invoke-Gates.ps1` and runs the four sweep groups at the same time.
+
+Result: `dotnet run tools\Gates.cs -- <dataset>` gives `GATES OK` in about 4 minutes (9 before): build 0 warnings, 0 errors;
+default tests 291, 284 passed, 7 explicit; the 7 sweeps passed, the golden test against the unchanged baseline.
+
+## 22. net10.0 next to net11.0 (2026-12-22)
+
+Every project targets `net10.0;net11.0`. No source file of the library changed. On net10.0 the library references
+Microsoft.Extensions.Logging.Abstractions 10.0.16; the net11.0 part of the package has no dependency.
+
+One test differed: `SpanReadTests.Cursor_WalkOverCachedPages_AllocatesNothing` measured about 96 bytes per node on
+net10.0. The cause is the first JIT tier of that runtime, which boxes the operands of `Enum.HasFlag`; with quick JIT off
+the walk allocates nothing on either runtime. The test projects now set `TieredCompilationQuickJit` to false, so that
+allocation tests measure optimized code. Until the JIT has optimized a method, a net10.0 process does have these allocations.
+
+Result: `GATES OK`: build 0 warnings, 0 errors; default tests on both frameworks (2 x 291, 2 x 284 passed, 7 explicit each);
+the golden test on both against the unchanged baseline; the other sweeps on net11.0.

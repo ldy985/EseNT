@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using System.Diagnostics.CodeAnalysis;
+using EseNT.Core.Diagnostics.Internal;
 using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
 using EseNT.Core.Log;
@@ -30,7 +32,7 @@ internal sealed partial class RedoEngine
         /// that later undoes it carries the bookmark (the key), which supplies the key for kinds 29, 30 and 32.
         /// </summary>
         public bool Unknown { get; set; }
-        public required string Where { get; init; }
+        public required LgPos Where { get; init; }
         public byte[]? BmData { get; set; }
         /// <summary>Delta (37 / 93): the negated delta, added at Offset (Width 4 or 8) on undo (ver.cxx ErrVERIUndoDeltaPhysical).</summary>
         public long InverseDelta { get; init; }
@@ -63,7 +65,7 @@ internal sealed partial class RedoEngine
             Key = key ?? Array.Empty<byte>(),
             OldData = oldData,
             Unknown = unknown || key is null,
-            Where = rec.Pos.ToString(),
+            Where = rec.Pos,
             InverseDelta = inverseDelta,
             Offset = offset,
             Width = width,
@@ -97,6 +99,7 @@ internal sealed partial class RedoEngine
     private void RollbackLevels(ushort procid, int count)
     {
         var s = SessionOf(procid);
+        _undoPages = null;
         for (int i = 0; i < count && s.Level > 0; i++)
         {
             var doomed = _undo.Where(e => e.Procid == procid && e.Level >= s.Level).OrderByDescending(e => e.Seq).ToList();
@@ -130,20 +133,93 @@ internal sealed partial class RedoEngine
         // Sessions end one at a time in ascending procid order, each newest operation first (logredo.cxx
         // ErrLGRIEndEverySession: "the pib list is in monotonically increasing procid order"; tm.cxx ErrIsamEndSession).
         var doomed = _undo.Where(e => open.Contains(e.Procid)).OrderBy(e => e.Procid).ThenByDescending(e => e.Seq).ToList();
-        if (Environment.GetEnvironmentVariable("ESE_UNDO_DEBUG") is not null)
+        if (doomed.Count > 0)
         {
-            Console.Error.WriteLine($"undo debug: open sessions {string.Join(",", open)}; entries {doomed.Count} of {_undo.Count}");
-            foreach (var e in doomed)
-            {
-                Console.Error.WriteLine($"  {e.Where} procid {e.Procid} level {e.Level} kind {(byte)e.Kind} pgno {e.Pgno} objid {e.Objid} key {Convert.ToHexString(e.Key)} bm {(e.BmData is null ? "-" : Convert.ToHexString(e.BmData))} unknown {e.Unknown}");
-            }
+            _logger.ReplayOpenSessionsUndone(doomed.Count, open.Count);
         }
+
+        _undoPages = null;
         foreach (var e in doomed)
         {
             ApplyUndo(e);
         }
 
-        _undo.RemoveAll(e => doomed.Contains(e));
+        _undo.RemoveAll(e => open.Contains(e.Procid));
+    }
+
+    /// <summary>
+    /// The leaf pages of each objid in the overlay, in overlay order; built when an undo first needs it. Undoing changes
+    /// nodes only, never which pages a tree has, so it stays valid for one run of undos and is dropped before the next.
+    /// </summary>
+    private Dictionary<uint, List<PageImage>>? _undoPages;
+
+    /// <summary>
+    /// Finds a node among the overlay's leaf pages of the entry's tree: the one with its key (and bookmark data, when the
+    /// entry has it) and, unless <paramref name="wantDeleted"/> is null, that fNDDeleted state.
+    /// </summary>
+    private bool TryFindNode(UndoEntry e, bool? wantDeleted, [NotNullWhen(true)] out PageImage? page, out int index)
+    {
+        if (_undoPages is null)
+        {
+            _undoPages = [];
+            foreach (var (_, p) in _overlay.Entries)
+            {
+                if (p.Opaque || !p.Flags.HasFlag(PageFlags.Leaf))
+                {
+                    continue;
+                }
+
+                if (!_undoPages.TryGetValue(p.ObjidFdp, out List<PageImage>? pages))
+                {
+                    _undoPages[p.ObjidFdp] = pages = [];
+                }
+
+                pages.Add(p);
+            }
+        }
+
+        if (_undoPages.TryGetValue(e.Objid, out List<PageImage>? candidates))
+        {
+            foreach (PageImage p in candidates)
+            {
+                index = IndexOfNode(p, e, wantDeleted);
+                if (index >= 0)
+                {
+                    page = p;
+                    return true;
+                }
+            }
+        }
+
+        page = null;
+        index = -1;
+        return false;
+    }
+
+    private static int IndexOfNode(PageImage page, UndoEntry e, bool? wantDeleted)
+    {
+        List<PageNode> nodes = page.Nodes;
+
+        // Nodes are in key order: a page whose key range does not hold the key needs no search.
+        if (nodes.Count == 0
+            || nodes[0].Key.AsSpan().SequenceCompareTo(e.Key) > 0
+            || nodes[^1].Key.AsSpan().SequenceCompareTo(e.Key) < 0)
+        {
+            return -1;
+        }
+
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            PageNode n = nodes[i];
+            if (n.Key.AsSpan().SequenceEqual(e.Key)
+                && (e.BmData is null || n.Data.AsSpan().SequenceEqual(e.BmData))
+                && (wantDeleted is null || n.Flags.HasFlag(NodeFlags.Deleted) == wantDeleted))
+            {
+                return i;
+            }
+        }
+
+        return -1;
     }
 
     /// <summary>
@@ -160,91 +236,44 @@ internal sealed partial class RedoEngine
 
         if (e.Unknown)
         {
-            throw new EseUnsupportedLogRecordException(e.Kind, e.Where, "undo needs the UndoInfo record (not implemented)");
+            throw new EseUnsupportedLogRecordException(e.Kind, e.Where.ToString(), "undo needs the UndoInfo record (not implemented)");
         }
 
         if (e.Kind is not (LrType.Insert or LrType.FlagInsert or LrType.FlagInsertAndReplaceData or LrType.FlagDelete or LrType.Replace or LrType.ReplaceD or LrType.Delta or LrType.Delta64))
         {
-            throw new EseUnsupportedLogRecordException(e.Kind, e.Where, "inverse of this operation not implemented");
+            throw new EseUnsupportedLogRecordException(e.Kind, e.Where.ToString(), "inverse of this operation not implemented");
         }
 
         // A key can occur twice: a flag-deleted node left by an earlier committed delete and the node the logged operation
         // created. The operation's target state decides: Insert family and Replace family act on a visible node, FlagDelete
-        // on a deleted one. Any node with the key is the fallback.
+        // on a deleted one. A node with the same bookmark in the other state is the fallback.
         bool? wantDeleted = e.Kind switch
         {
             LrType.FlagDelete => true,
             LrType.Insert or LrType.FlagInsert or LrType.Replace or LrType.ReplaceD or LrType.Delta or LrType.Delta64 => false,
             _ => null,
         };
-        bool Match(PageNode n) => n.Key.AsSpan().SequenceEqual(e.Key) && (e.BmData is null || n.Data.AsSpan().SequenceEqual(e.BmData)) && (wantDeleted is null || n.Flags.HasFlag(NodeFlags.Deleted) == wantDeleted);
 
         PageImage? page = null;
         int idx = -1;
-        uint pgnoTry = pgnoAt ?? e.Pgno;
-        if (_overlay.TryGet(pgnoTry, out var direct) && direct is not null && direct.ObjidFdp == e.Objid && direct.Flags.HasFlag(PageFlags.Leaf))
+        if (_overlay.TryGet(pgnoAt ?? e.Pgno, out var direct) && direct is not null && direct.ObjidFdp == e.Objid && direct.Flags.HasFlag(PageFlags.Leaf))
         {
-            idx = direct.Nodes.FindIndex(n => Match(n));
-            if (idx >= 0)
-            {
-                page = direct;
-            }
+            idx = IndexOfNode(direct, e, wantDeleted);
+            page = idx >= 0 ? direct : null;
         }
 
-        if (page is null)
+        if (page is null && !TryFindNode(e, wantDeleted, out page, out idx))
         {
-            foreach (var (_, p) in _overlay.Entries)
+            if (wantDeleted is null || !TryFindNode(e, wantDeleted: null, out page, out idx))
             {
-                if (p.ObjidFdp != e.Objid || p.Opaque || !p.Flags.HasFlag(PageFlags.Leaf))
-                {
-                    continue;
-                }
-
-                int j = p.Nodes.FindIndex(n => Match(n));
-                if (j >= 0)
-                {
-                    page = p;
-                    idx = j;
-                    break;
-                }
-            }
-        }
-
-        if (page is null && wantDeleted is not null)
-        {
-            // Fallback: the node with the key in any state (reported through the debug switch only).
-            if (Environment.GetEnvironmentVariable("ESE_UNDO_DEBUG") is not null)
-            {
-                Console.Error.WriteLine($"  undo {e.Where}: no node in the wanted state, using any node with the key");
+                throw new EseCorruptException($"undo of {e.Where} (lrtyp {(byte)e.Kind}): node not found in objid {e.Objid}");
             }
 
-            foreach (var (_, p) in _overlay.Entries)
-            {
-                if (p.ObjidFdp != e.Objid || p.Opaque || !p.Flags.HasFlag(PageFlags.Leaf))
-                {
-                    continue;
-                }
-
-                int j = p.Nodes.FindIndex(n => n.Key.AsSpan().SequenceEqual(e.Key));
-                if (j >= 0)
-                {
-                    page = p;
-                    idx = j;
-                    break;
-                }
-            }
+            _logger.ReplayUndoOtherState(e.Where, e.Objid);
         }
 
-        if (page is null)
-        {
-            throw new EseCorruptException($"undo of {e.Where} (lrtyp {(byte)e.Kind}): node not found in objid {e.Objid}");
-        }
-
+        _logger.ReplayOperationUndone(e.Where, e.Kind, page.Pgno, idx);
         var node = page.Nodes[idx];
-        if (Environment.GetEnvironmentVariable("ESE_UNDO_DEBUG") is not null && e.Kind == LrType.Insert)
-        {
-            Console.Error.WriteLine($"  undo {e.Where} kind 29 -> page {page.Pgno} iline {idx} flags 0x{(byte)node.Flags:X} of {page.Nodes.Count} nodes, dup={page.Nodes.Count(n => n.Key.AsSpan().SequenceEqual(e.Key))}");
-        }
 
         if (e.Kind is LrType.Delta or LrType.Delta64)
         {
@@ -264,7 +293,7 @@ internal sealed partial class RedoEngine
                 BinaryPrimitives.WriteInt64LittleEndian(node.Data.AsSpan(e.Offset), unchecked(v + e.InverseDelta));
             }
 
-            page.Touch();
+            Touch(page);
             ReplayStats.Inc(_stats.Undone, e.Kind);
             return page;
         }
@@ -283,7 +312,7 @@ internal sealed partial class RedoEngine
             node.Flags &= ~NodeFlags.Deleted;
         }
 
-        page.Touch();
+        Touch(page);
         ReplayStats.Inc(_stats.Undone, e.Kind);
         return page;
     }
@@ -372,18 +401,19 @@ internal sealed partial class RedoEngine
         if (!_undoEnabled)
         {
             pg.Dbtime = a;
-            pg.Touch();
+            Touch(pg);
             return;
         }
 
+        _undoPages = null;
         var touched = ApplyUndo(e, pgno);
         if (!ReferenceEquals(touched, pg))
         {
-            throw new EseCorruptException($"redo Undo at {rec.Pos}: the node to undo is not on page {pgno} (entry {e.Where} kind {(byte)e.Kind} key {Convert.ToHexString(e.Key)} entry pgno {e.Pgno}; found on page {touched?.Pgno})");
+            throw new EseCorruptException($"redo Undo at {rec.Pos}: the node to undo is not on page {pgno} (entry {e.Where} kind {(byte)e.Kind} entry pgno {e.Pgno}; found on page {touched?.Pgno})");
         }
 
         pg.Dbtime = a;
-        pg.Touch();
+        Touch(pg);
         ReplayStats.Inc(_stats.Applied, LrType.Undo);
     }
 }
