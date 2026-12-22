@@ -3,6 +3,7 @@ using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
 using EseNT.Core.Keys;
 using EseNT.Core.Schema;
+using EseNT.Core.Sorting;
 using EseNT.Core.Values;
 using static EseNT.Cli.Program;
 
@@ -20,7 +21,7 @@ internal static partial class Checks
         using var db = EseDatabase.Open(path);
         if (sortTablePath is not null)
         {
-            db.SortTable = EseSortTable.Load(sortTablePath);
+            db.SortTable = NlsSortTable.FromPath(sortTablePath);
         }
 
         long tables = 0, columns = 0, lookups = 0, byIndex = 0, byScan = 0, rowsFound = 0, bad = 0, collation = 0, collationMore = 0;

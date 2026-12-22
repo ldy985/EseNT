@@ -1,5 +1,5 @@
 using System.Text.Json;
-using EseNT.Core.Keys;
+using EseNT.Core.Sorting;
 
 namespace EseNT.Testing;
 
@@ -74,7 +74,7 @@ internal static class TestData
         }
 
         using JsonDocument keys = JsonDocument.Parse(File.ReadAllText(SortKeysPath));
-        uint expected = keys.RootElement.GetProperty("nlsVersion").GetUInt32(), actual = EseSortTable.Load(SystemSortTable).Version;
+        uint expected = keys.RootElement.GetProperty("nlsVersion").GetUInt32(), actual = NlsSortTable.FromPath(SystemSortTable).Version;
         return actual == expected ? null : $"the sorting weight table of this Windows has NLS version 0x{actual:X8}, the test data 0x{expected:X8}";
     });
 

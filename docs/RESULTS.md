@@ -1151,3 +1151,21 @@ Added: LICENSE (MIT), `THIRD-PARTY-NOTICES.md` (the ESE source), package metadat
 release workflow. The package was used from a small program on net10.0 and net11.0 to read a dirty sample database.
 
 Result: `GATES OK` with the unchanged baseline. The two workflows have not run yet.
+
+## 24. Sorting tables: `NlsSortTable` and `NlsSort` (2026-12-22)
+
+`EseSortTable` is gone. `EseNT.Core.Sorting` replaces it:
+
+- `NlsSortTable` is the file (`FromPath`, `FromStream`, `FromBytes`, `Version`, `Sorts`, `DefaultSort`, `TryGetSort`).
+- `NlsSort` is one sort id of it (`Id`, `Flags`, `IsSupported`, `TryGetSortKey` into a span, `GetSortKey` as a new array).
+- `Sorting\Internal\` has one structure per layout of the file, each decoded in its constructor (`SortDefaultHeader`,
+  `SortIdEntry`, `SortCompressionHeader`, `SortWeight`, `SortExpansion`, `JamoWeight`), and `SortKeyBuilder`, which builds
+  one key. `ScriptMember` names the special values of the weight entries.
+- Every read of the file goes through one bounds check that throws `InvalidDataException`; no index exceptions are caught.
+- Writing a key into a span allocates nothing once its buffers suffice (test).
+
+An empty GUID no longer stands for the default sort; use `DefaultSort`. The reason `EseKey` gives when a table lacks a
+sort id or a sort cannot use an index's flags is worded differently.
+
+Result: `GATES OK` with the unchanged baseline. `TryGetSortKey` replaced a span overload and a length method after that run;
+the default tests (2 x 295, 2 x 288 passed, 7 explicit each) and the two sort key sweeps passed again with it.

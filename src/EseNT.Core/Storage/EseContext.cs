@@ -2,8 +2,8 @@
 using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
 using EseNT.Core.Headers;
-using EseNT.Core.Keys;
 using EseNT.Core.Redo.Internal;
+using EseNT.Core.Sorting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -52,12 +52,12 @@ public sealed class EseContext : IDisposable
     /// The Windows sorting weight table (SortDefault.nls), needed only to build keys of Unicode text index segments
     /// (<see cref="EseDatabase.MakeKey"/>); null when not supplied.
     /// </summary>
-    public EseSortTable? SortTable { get; set; }
+    public NlsSortTable? SortTable { get; set; }
 
     /// <summary>Adds the sorting weight table from a stream (read to its end) and returns the context.</summary>
     public EseContext AddSortTable(Stream stream)
     {
-        SortTable = EseSortTable.Load(stream);
+        SortTable = NlsSortTable.FromStream(stream);
         return this;
     }
 

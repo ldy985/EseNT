@@ -2,6 +2,7 @@ using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
 using EseNT.Core.Keys;
 using EseNT.Core.Schema;
+using EseNT.Core.Sorting;
 using EseNT.Core.Values;
 
 namespace EseNT.Core.Tests;
@@ -100,10 +101,7 @@ public class ApiTests
     public void UnicodeKey_WithSortTable_FindsRowsByText()
     {
         using EseDatabase db = OpenEngineKeys();
-        using (FileStream nls = File.OpenRead(TestData.SortTablePath))
-        {
-            db.SortTable = EseSortTable.Load(nls);
-        }
+        db.SortTable = NlsSortTable.FromPath(TestData.SortTablePath);
 
         TableDef table = db.Tables.First(t => t.Name == "P");
         Assert.True(db.CanMakeKey(table, table.PrimaryIndex!), EseKey.Obstacle(table, table.PrimaryIndex!, db.SortTable));

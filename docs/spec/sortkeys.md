@@ -4,7 +4,7 @@ Scope: what the reader needs to build the key body of a Unicode text index segme
 Source of the algorithm: kernel32.dll 10.0.26100 (IDA, decompiles in `decomp\kernel32\`); the sort functions for NLS version
 6.5 live in kernel32, not KernelBase (`HKLM\SYSTEM\CurrentControlSet\Control\Nls\Sorting\Versions`: `000605xx` = kernel32.dll).
 Source of the data: `%SystemRoot%\Globalization\Sorting\SortDefault.nls` (3,385,740 bytes, NLS version 0x00060502).
-Implementation: `reader\src\EseReader\SortKeys.cs` (`EseSortTable`). Evidence tags: BIN = read in the binary, ORACLE = settled
+Implementation: `src\EseNT.Core\Sorting\` (`NlsSortTable`, `NlsSort`). Evidence tags: BIN = read in the binary, ORACLE = settled
 by comparing with keys LCMapStringEx returned (`verify\sortkey_oracle.py`, `verify\sortkey_all.sh`).
 
 ## 1. Summary
@@ -89,7 +89,7 @@ Feature switches: kernel32 carries newer variants of four details behind velocit
 the parts of an expansion go through the special cases; 32772476: saturating instead of wrapping nonspacing sums;
 32772516 and 32793759: diacritic handling of SM 3). ORACLE: the keys of Windows 10.0.26200 follow the **old** variants in
 all four. A Windows build with a switch turned on would report the same NLS version and produce different keys for the
-affected strings; the constants at the top of `EseSortTable.Builder` mark the places.
+affected strings; the remarks of `SortKeyBuilder` name them.
 
 Expansion index out of the table (ORACLE): the Croatian sort (id 00000019) has entries for U+01F1..01F3 whose index
 bytes carry compression bits (index 0x4016 with 730 entries). Windows reads past the table without a check, and so does

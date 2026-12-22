@@ -20,6 +20,7 @@ places where the specification was wrong or silent are in `SPEC_GAPS.md`; what n
 | Review of the whole project and its fixes: three wrong results, replay undo, lookups, logging, read-only schema | done | RESULTS 21 |
 | net10.0 next to net11.0, tested on both | done | RESULTS 22 |
 | License, package metadata, release workflow; no Windows file in the repository | done | RESULTS 23 |
+| Sorting tables as `NlsSortTable` / `NlsSort` with native structures, instead of `EseSortTable` | done | RESULTS 24 |
 
 ## Open
 

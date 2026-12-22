@@ -4,6 +4,7 @@ using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
 using EseNT.Core.Keys;
 using EseNT.Core.Schema;
+using EseNT.Core.Sorting;
 using EseNT.Core.Storage;
 using EseNT.Core.Values;
 
@@ -19,7 +20,7 @@ internal static partial class Checks
     internal static int SortKeyFuzz(string tablePath, string oraclePath, int seconds, int seed)
     {
         byte[] original = File.ReadAllBytes(tablePath);
-        EseSortTable good = EseSortTable.Load(original);
+        NlsSortTable good = NlsSortTable.FromBytes(original);
         var texts = new List<char[]>();
         foreach (string line in File.ReadLines(oraclePath).Skip(1))
         {
@@ -27,7 +28,7 @@ internal static partial class Checks
             texts.Add([.. doc.RootElement.GetProperty("s").EnumerateArray().Select(e => (char)e.GetUInt16())]);
         }
 
-        Guid[] ids = [.. good.SortIds];
+        Guid[] ids = [.. good.Sorts.Select(s => s.Id)];
         int info = BitConverter.ToInt32(original, 12);
         var rng = new Random(seed);
         var watch = System.Diagnostics.Stopwatch.StartNew();
@@ -57,14 +58,20 @@ internal static partial class Checks
             var one = System.Diagnostics.Stopwatch.StartNew();
             try
             {
-                EseSortTable table = EseSortTable.Load(data);
+                NlsSortTable table = NlsSortTable.FromBytes(data);
                 for (int n = 0; n < 400; n++)
                 {
                     char[] text = texts[rng.Next(texts.Count)];
+                    keys++;
+                    if (!table.TryGetSort(ids[rng.Next(ids.Length)], out NlsSort? sort))
+                    {
+                        keyRefused++; // its id is damaged
+                        continue;
+                    }
+
                     try
                     {
-                        keys++;
-                        table.GetSortKey(text, SortKeyFlags.EseDefault, ids[rng.Next(ids.Length)]);
+                        sort.GetSortKey(text);
                     }
                     catch (Exception ex) when (ex is InvalidDataException or EseUnsupportedException)
                     {
@@ -99,7 +106,7 @@ internal static partial class Checks
     /// </summary>
     internal static int SortKeyTest(string tablePath, string oraclePath, Guid sortId)
     {
-        EseSortTable table = EseSortTable.Load(tablePath);
+        NlsSortTable table = NlsSortTable.FromPath(tablePath);
         using var reader = new StreamReader(oraclePath);
         using JsonDocument header = JsonDocument.Parse(reader.ReadLine()!);
         var flags = (SortKeyFlags)header.RootElement.GetProperty("flags").GetUInt32();
@@ -108,9 +115,15 @@ internal static partial class Checks
             sortId = new Guid(Convert.FromHexString(header.RootElement.GetProperty("customVersion").GetString()!));
         }
 
+        if (!table.TryGetSort(sortId, out NlsSort? sort))
+        {
+            Console.WriteLine($"sortkeytest: the table does not define sort id {sortId}");
+            return 1;
+        }
+
         long total = 0, same = 0, refused = 0, different = 0;
         var examples = new List<string>();
-        var refusals = new SortedDictionary<string, long>(StringComparer.Ordinal);
+        var refusals =new SortedDictionary<string, long>(StringComparer.Ordinal);
         while (reader.ReadLine() is { } line)
         {
             using JsonDocument doc = JsonDocument.Parse(line);
@@ -119,7 +132,7 @@ internal static partial class Checks
             total++;
             try
             {
-                string got = Convert.ToHexStringLower(table.GetSortKey(text, flags, sortId));
+                string got = Convert.ToHexStringLower(sort.GetSortKey(text, flags));
                 if (got == expected)
                 {
                     same++;
@@ -147,8 +160,8 @@ internal static partial class Checks
             }
         }
 
-        Console.WriteLine($"sortkeytest: table version 0x{table.Version:X8}, {table.SortIds.Count} sort ids, locale {header.RootElement.GetProperty("locale").GetString()}, flags 0x{(uint)flags:X}: " +
-            $"sort id {sortId} ({(table.HasSortId(sortId) ? "in table" : "NOT in table")}), {total} strings, identical {same}, different {different}, refused {refused}");
+        Console.WriteLine($"sortkeytest: table version 0x{table.Version:X8}, {table.Sorts.Count} sorts, locale {header.RootElement.GetProperty("locale").GetString()}, flags 0x{(uint)flags:X}: " +
+            $"sort {sort}, {total} strings, identical {same}, different {different}, refused {refused}");
         foreach (var r in refusals)
         {
             Console.WriteLine($"  refused {r.Value}: {r.Key}");

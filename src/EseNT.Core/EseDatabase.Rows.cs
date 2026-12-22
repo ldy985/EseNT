@@ -6,6 +6,7 @@ using EseNT.Core.Exceptions;
 using EseNT.Core.Keys;
 using EseNT.Core.Records.Internal;
 using EseNT.Core.Schema;
+using EseNT.Core.Sorting;
 using EseNT.Core.Storage;
 using EseNT.Core.Values;
 
@@ -110,7 +111,7 @@ public sealed partial class EseDatabase
     /// The sorting weight table used for keys of Unicode text segments: the context's (<see cref="EseContext.SortTable"/>)
     /// unless set here. Without one such keys cannot be built; everything else works.
     /// </summary>
-    public EseSortTable? SortTable
+    public NlsSortTable? SortTable
     {
         get => field ?? _context.SortTable;
         set;

@@ -43,8 +43,8 @@ source. The package has its own short README (`src\EseNT.Core\README.md`).
   engine's widths and signs (`ULONG` is `uint`, `USHORT` is `ushort`, `DBTIME` is `long`) and gives the offsets in its
   XML documentation. Only lookups stay lazy: a page's tags and nodes, the log's generations.
   - `Schema\`: `TableDef`, `ColumnDef`, `IndexDef`, the catalog reader and the column / index enums and flags.
-  - `Keys\`: `EseKey` (index keys from values), `EseSortTable` (Windows sort keys from SortDefault.nls), `SortKeyFlags`,
-    `SortIdFlags`, `CaseWeights`.
+  - `Keys\`: `EseKey` (index keys from values). `Sorting\`: `NlsSortTable` (SortDefault.nls) and `NlsSort` (one sort of it:
+    builds Windows sort keys); its file structures are in `Sorting\Internal\`.
   - `Exceptions\`, `Diagnostics\` (`EseDiagnostics`: CorrectedPages, CatalogFromShadow, BackstopConversions; `EseLog`: the
     source-generated log messages).
   - `Log\`: log file stream (generations, ECC, fragments), `LogFileHeader` (LGFILEHDR), `Checkpoint` (CHECKPOINT),
@@ -109,13 +109,13 @@ Lookup by key, index order and ranges (`Keys.cs`; key rules in `docs\spec\keys.m
     foreach (IndexEntry e in db.ReadIndex(table, ix)) { }           // entries only: key + bookmark, no row fetch
 
 **Keys on Unicode text columns need the Windows sorting weight table**, supplied by the caller: the engine's key for such
-a value is a Windows sort key (LCMapStringEx), which the reader builds in managed code (`EseSortTable`, no Windows call)
+a value is a Windows sort key (LCMapStringEx), which the reader builds in managed code (`NlsSort`, no Windows call)
 from `SortDefault.nls` (`%SystemRoot%\Globalization\Sorting\SortDefault.nls` of the system that wrote the index, or one
 with the same NLS version):
 
     using var context = EseContext.FromDatabasePath(path);
     using (Stream nls = File.OpenRead(@"C:\Windows\Globalization\Sorting\SortDefault.nls")) context.AddSortTable(nls);
-    using var db = EseDatabase.Open(context);                       // or: db.SortTable = EseSortTable.Load(pathOrStreamOrBytes)
+    using var db = EseDatabase.Open(context);                       // or: db.SortTable = NlsSortTable.FromPath(nlsPath)
     byte[] k = db.MakeKey(table, table.FindIndex("ixName")!, "Résumé");   // EseKey.Make(db.SortTable, table, index, values)
     string? why = EseKey.Obstacle(table, index, db.SortTable);      // null when keys of the index can be built
 
@@ -123,7 +123,7 @@ Without a table, with one of another NLS version than the index records (`IndexD
 the index's sort id (`IndexDef.SortId`), `MakeKey` throws `EseUnsupportedException` instead of returning a key that could
 silently miss rows; such an index can still be walked in its order (`Index = ix`, `ReadIndex`). The index's locale and
 flags come from the catalog (`IndexDef.LocaleName`, `LCMapFlags`). Every other column type needs no table (integers,
-floats, DateTime, GUID, Bit, binary, code-page text); tuple indexes are not supported. `EseSortTable.GetSortKey` is also
+floats, DateTime, GUID, Bit, binary, code-page text); tuple indexes are not supported. `NlsSort.GetSortKey` is also
 usable on its own (the bytes LCMapStringEx returns for a sort id and flags).
 
 Rows by a column value, without choosing an index or building a key:

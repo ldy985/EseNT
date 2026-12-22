@@ -1,9 +1,11 @@
 ﻿using System.Buffers.Binary;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using EseNT.Core.Enums;
 using EseNT.Core.Exceptions;
 using EseNT.Core.Schema;
+using EseNT.Core.Sorting;
 using EseNT.Core.Values;
 
 namespace EseNT.Core.Keys;
@@ -32,7 +34,7 @@ public static class EseKey
     /// <remarks>
     /// The result is cut at the index's KeyMost / VarSegMac as the engine does; a key of length KeyMost may stand for several
     /// values. Not supported: tuple indexes, and - without a sorting weight table - non-empty Unicode text segments (use the
-    /// overload that takes an <see cref="EseSortTable"/>, or <see cref="EseDatabase.MakeKey"/>). For those, walk the index
+    /// overload that takes an <see cref="NlsSortTable"/>, or <see cref="EseDatabase.MakeKey"/>). For those, walk the index
     /// (<see cref="EseDatabase.ReadIndex"/>) or scan the rows.
     /// </remarks>
     /// <exception cref="ArgumentException">No value, too many values, or a value that does not fit its column type.</exception>
@@ -46,7 +48,7 @@ public static class EseKey
     /// </summary>
     /// <exception cref="ArgumentException">No value, too many values, or a value that does not fit its column type.</exception>
     /// <exception cref="EseUnsupportedException">A segment this builder cannot normalize.</exception>
-    public static byte[] Make(EseSortTable? sortTable, TableDef table, IndexDef index, params ReadOnlySpan<object?> values)
+    public static byte[] Make(NlsSortTable? sortTable, TableDef table, IndexDef index, params ReadOnlySpan<object?> values)
     {
         ArgumentNullException.ThrowIfNull(table);
         ArgumentNullException.ThrowIfNull(index);
@@ -96,7 +98,7 @@ public static class EseKey
         }
     }
 
-    private static byte[] Build(EseSortTable? sortTable, TableDef table, IndexDef index, ReadOnlySpan<object?> values, int dataMost, ref bool needMoreData)
+    private static byte[] Build(NlsSortTable? sortTable, TableDef table, IndexDef index, ReadOnlySpan<object?> values, int dataMost, ref bool needMoreData)
     {
         int keyMost = index.KeyMost;
         int capVar = index.VarSegMac < keyMost ? index.VarSegMac : int.MaxValue;
@@ -143,44 +145,51 @@ public static class EseKey
     /// True when Make can normalize every segment of <paramref name="index"/> for any value. Unicode text segments need
     /// <paramref name="sortTable"/>, of the index's NLS version and with its sort id.
     /// </summary>
-    public static bool CanMake(TableDef table, IndexDef index, EseSortTable? sortTable = null) => Obstacle(table, index, sortTable) is null;
+    public static bool CanMake(TableDef table, IndexDef index, NlsSortTable? sortTable = null) => Obstacle(table, index, sortTable) is null;
 
     private static bool IsText(ColumnDef c) => c.Coltyp is JetColtyp.Text or JetColtyp.LongText;
 
-    /// <summary>Why Unicode text keys of <paramref name="index"/> cannot be built with <paramref name="sortTable"/>; null when they can.</summary>
-    private static string? UnicodeObstacle(IndexDef index, EseSortTable? sortTable)
+    /// <summary>The sort that builds the Unicode text keys of <paramref name="index"/>; false, with the reason, when they cannot be built.</summary>
+    private static bool TryGetSort(IndexDef index, NlsSortTable? sortTable, [NotNullWhen(true)] out NlsSort? sort, [NotNullWhen(false)] out string? obstacle)
     {
+        sort = null;
+        obstacle = null;
         if (sortTable is null)
         {
-            return "Unicode text keys are Windows sort keys and need the sorting weight table (SortDefault.nls): set EseContext.SortTable " +
-                   "or EseDatabase.SortTable, or walk the index or scan the rows instead";
+            obstacle = "Unicode text keys are Windows sort keys and need the sorting weight table (SortDefault.nls): set EseContext.SortTable " +
+                       "or EseDatabase.SortTable, or walk the index or scan the rows instead";
         }
-
-        if (!index.LCMapFlags.HasFlag(SortKeyFlags.SortKey))
+        else if (!index.LCMapFlags.HasFlag(SortKeyFlags.SortKey))
         {
-            return $"its LCMapFlags 0x{(uint)index.LCMapFlags:X} do not ask for a sort key";
+            obstacle = $"its LCMapFlags 0x{(uint)index.LCMapFlags:X} do not ask for a sort key";
         }
-
-        if (index.NlsVersion == 0 || index.SortId == Guid.Empty)
+        else if (index.NlsVersion == 0 || index.SortId == Guid.Empty)
         {
-            return "the catalog does not record the NLS version and sort id it was built with";
+            obstacle = "the catalog does not record the NLS version and sort id it was built with";
         }
-
-        // The engine treats an index as built with another sort unless the versions are equal (FNORMNLSVersionEquals,
-        // os/norm.cxx:615-653; its exceptions are pairs of versions older than any table this code was checked with).
-        if (index.NlsVersion != sortTable.Version)
+        else if (index.NlsVersion != sortTable.Version)
         {
-            return $"it was built with NLS version 0x{index.NlsVersion:X8}; the sorting weight table supplied is version 0x{sortTable.Version:X8}";
+            // The engine treats an index as built with another sort unless the versions are equal (FNORMNLSVersionEquals,
+            // os/norm.cxx:615-653; its exceptions are pairs of versions older than any table this code was checked with).
+            obstacle = $"it was built with NLS version 0x{index.NlsVersion:X8}; the sorting weight table supplied is version 0x{sortTable.Version:X8}";
+        }
+        else if (!sortTable.TryGetSort(index.SortId, out sort))
+        {
+            obstacle = $"the sorting weight table does not define sort id {index.SortId}";
+        }
+        else if (!sort.IsSupported(index.LCMapFlags))
+        {
+            obstacle = $"sort {sort} cannot build sort keys with its LCMapFlags 0x{(uint)index.LCMapFlags:X}";
         }
 
-        return sortTable.Obstacle(index.LCMapFlags, index.SortId);
+        return obstacle is null;
     }
 
     /// <summary>
     /// Why Make cannot build keys of <paramref name="index"/> (a tuple index, a Unicode text segment without a usable
     /// sorting weight table); null when it can.
     /// </summary>
-    public static string? Obstacle(TableDef table, IndexDef index, EseSortTable? sortTable = null)
+    public static string? Obstacle(TableDef table, IndexDef index, NlsSortTable? sortTable = null)
     {
         ArgumentNullException.ThrowIfNull(table);
         ArgumentNullException.ThrowIfNull(index);
@@ -196,7 +205,7 @@ public static class EseKey
                 return "a key column is not a column of the table";
             }
 
-            if (IsText(c) && c.CodePage == CodePage.Unicode && UnicodeObstacle(index, sortTable) is { } obstacle)
+            if (IsText(c) && c.CodePage == CodePage.Unicode && !TryGetSort(index, sortTable, out _, out string? obstacle))
             {
                 return obstacle;
             }
@@ -205,7 +214,7 @@ public static class EseKey
         return null;
     }
 
-    private static byte[] Segment(IndexDef index, ColumnDef c, object? value, int cap, EseSortTable? sortTable, int dataMost, ref bool needMoreData)
+    private static byte[] Segment(IndexDef index, ColumnDef c, object? value, int cap, NlsSortTable? sortTable, int dataMost, ref bool needMoreData)
     {
         if (value is EseLongValue lv)
         {
@@ -434,7 +443,7 @@ public static class EseKey
     /// Text segment (ErrFLDNormalizeTextSegment, fldnorm.cxx:23-175): the Windows sort key for Unicode (ErrNORMMapString,
     /// os/norm.cxx:871-1055), ErrUtilNormText for a code page (keys.md 2.4, normu.cxx:31-107).
     /// </summary>
-    private static byte[] TextSegment(IndexDef index, ColumnDef c, object value, int cap, EseSortTable? sortTable, int dataMost, ref bool needMoreData)
+    private static byte[] TextSegment(IndexDef index, ColumnDef c, object value, int cap, NlsSortTable? sortTable, int dataMost, ref bool needMoreData)
     {
         byte[] src = TextSource(c, value);
         if (src.Length == 0)
@@ -444,7 +453,7 @@ public static class EseKey
 
         if (c.CodePage == CodePage.Unicode)
         {
-            if (UnicodeObstacle(index, sortTable) is { } obstacle)
+            if (!TryGetSort(index, sortTable, out NlsSort? sort, out string? obstacle))
             {
                 throw new EseUnsupportedException($"index {index.Name}, column {c.Name}: {obstacle}");
             }
@@ -460,7 +469,7 @@ public static class EseKey
             }
 
             ReadOnlySpan<char> text = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, char>(src.AsSpan(0, cb));
-            byte[] sortKey = sortTable!.GetSortKey(text, index.LCMapFlags, index.SortId);
+            byte[] sortKey = sort.GetSortKey(text, index.LCMapFlags);
             int body = Math.Min(sortKey.Length, Math.Max(cap - 1, 0)); // cut, without a terminator, when it does not fit (norm.cxx:1043-1053)
             byte[] unicode = new byte[1 + body];
             unicode[0] = PrefixData;
