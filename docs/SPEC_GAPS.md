@@ -356,9 +356,9 @@ S36. ese/bt.cxx 17089-17215 (BTIMergeMoveNodes): right merges copy source [iline
     check is the dirty3 replay (0 mismatches).
 S37. ese/_log/logredo.cxx 2251-2275 (lrtypEmptyTree = 48): for each freed pgno, inside a macro ErrInsertPgnoFreed, otherwise
     ClearPgno in the redo map. No page content is changed. (First pass: classified as ignored.) Later pass: EmptyTree is
-    IMPLEMENTED (ApplyEmptyTree): each listed page is emptied (NDEmptyPage) and the root's single node is deleted (NDSetEmptyTree),
-    each under the dbtime rule. Source cited in LogRecordTable.cs: logredo.cxx 2943-3015 and 3785-3796, node.hxx 590; not re-read
-    in the later pass, so the exact node-level rule is UNVERIFIED beyond the samples (EmptyTree occurs once in p4096/dirty3 and not at all in p32768/dirty3).
+    IMPLEMENTED (ApplyEmptyTree): each listed page is emptied and marked empty (NDEmptyPage) and the root's single node is deleted (NDSetEmptyTree),
+    which also makes the root a leaf, each under the dbtime rule. Source: logredo.cxx 2943-3015 and 3785-3796, node.hxx 590-626.
+    The change of the root was missed until a sample reached it (RESULTS.md section 25).
 S38. ese/_log/logredo.cxx 7421-7500 (FreeFDP, 74): waits until no read transaction can see the FDP, purges FCBs
     (ErrLGRIPurgeFcbs) and sets m_trxNewest. No page write in these lines. Classified as ignored; the lines after 7500 were not read.
 S39. ese/_log/logredo.cxx 11497 onward (ErrLGRIRedoExtentFreed; ExtentFreed 100, ExtentFreed2 101): free-page counters

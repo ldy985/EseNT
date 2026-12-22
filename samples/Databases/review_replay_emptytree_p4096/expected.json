@@ -1,0 +1,100 @@
+{
+  "pageSize": 4096,
+  "state": "clean",
+  "tables": {
+    "T": {
+      "columns": [
+        {
+          "name": "Id",
+          "columnid": 1,
+          "coltyp": 4,
+          "cbMax": 4,
+          "grbit": 5,
+          "cp": 0,
+          "inheritedFromTemplate": false
+        },
+        {
+          "name": "Grp",
+          "columnid": 2,
+          "coltyp": 4,
+          "cbMax": 4,
+          "grbit": 1,
+          "cp": 0,
+          "inheritedFromTemplate": false
+        },
+        {
+          "name": "Cnt",
+          "columnid": 3,
+          "coltyp": 4,
+          "cbMax": 4,
+          "grbit": 2053,
+          "cp": 0,
+          "inheritedFromTemplate": false
+        },
+        {
+          "name": "Big",
+          "columnid": 4,
+          "coltyp": 15,
+          "cbMax": 8,
+          "grbit": 2053,
+          "cp": 0,
+          "inheritedFromTemplate": false
+        },
+        {
+          "name": "Txt",
+          "columnid": 128,
+          "coltyp": 10,
+          "cbMax": 255,
+          "grbit": 0,
+          "cp": 1200,
+          "inheritedFromTemplate": false
+        },
+        {
+          "name": "Lv",
+          "columnid": 256,
+          "coltyp": 11,
+          "cbMax": 0,
+          "grbit": 2,
+          "cp": 0,
+          "inheritedFromTemplate": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "ixGrp",
+          "flags": "None",
+          "key": "\u002BGrp",
+          "segments": [
+            {
+              "column": "Grp",
+              "ascending": true
+            }
+          ]
+        },
+        {
+          "name": "ixTxt",
+          "flags": "None",
+          "key": "\u002BTxt",
+          "segments": [
+            {
+              "column": "Txt",
+              "ascending": true
+            }
+          ]
+        },
+        {
+          "name": "primary",
+          "flags": "IndexUnique, IndexPrimary",
+          "key": "\u002BId",
+          "segments": [
+            {
+              "column": "Id",
+              "ascending": true
+            }
+          ]
+        }
+      ],
+      "rows": []
+    }
+  }
+}

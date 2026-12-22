@@ -313,7 +313,7 @@ Offsets are from the record start. Sizes: `u8/u16/u32/u64`, signed as noted. "+"
 | 38 SetExternalHeader | LRSETEXTERNALHEADER (855) | 46 | 0x2C u16 cbData | data at 0x2E | logapi.hxx:855-870; SMP 287/287 (payload) |
 | 39 Undo | LRUNDO (805) | 51 | 0x2C u16 bkKey; 0x2E u16 bkData; 0x30 u16 le_oper; 0x32 u8 level | bkKey, bkData at 0x33 | logapi.hxx:805-826; not in samples |
 | 64 Scrub | LRSCRUB (442) | 54 | 0x2C u32 flags (0x1 unused page); 0x30 u32 cscrubOper; 0x34 u16 cbData | cbData bytes (SCRUBOPER array) at 0x36 | logapi.hxx:442-472; not in samples |
-| 48 EmptyTree | LREMPTYTREE (1037) | 46 | 0x2C u16 le_cbEmptyPageList | page list (cbEmptyPageList bytes) at 0x2E (EMPTYPAGE struct size: not read) | logapi.hxx:1037-1052; not in samples |
+| 48 EmptyTree | LREMPTYTREE (1037) | 46 | 0x2C u16 le_cbEmptyPageList | page list (cbEmptyPageList bytes) at 0x2E, EMPTYPAGE (btsplit.hxx 447) of 16 bytes each | logapi.hxx:1037-1052; `review_replay_emptytree_p4096` |
 
 **Space / tree types (S)**
 

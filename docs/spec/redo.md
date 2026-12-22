@@ -70,7 +70,7 @@ from the source, the engine never produced the record in any test workload (unve
 | 45, 59 | ExtRestore, ExtRestore2 | Ignored | - | tracing only (logredo.cxx 13210) |
 | 46, 60 | Backup (old), Backup2 | Ignored | - | backup bookkeeping (logredo.cxx 12512-12557) |
 | 47 | (not in the enum) | NotImplemented | - | refused |
-| 48 | EmptyTree | Implemented | S (1) | listed pages emptied, root's single node deleted (5.8a) |
+| 48 | EmptyTree | Implemented | S | listed pages emptied, root's single node deleted and the root made a leaf (5.8a) |
 | 54, 55 | PrepCommit, PrepRollback | NotImplemented | - | two-phase commit; refused |
 | 56 | (lrtypDbList, commented out of the enum) | NotImplemented | - | not a record; refused |
 | 58 | ConvertFDP2 | Implemented | S (35: 31 / 6) | 5.6 |
@@ -447,8 +447,8 @@ Flag-deleted nodes are not moved (no active version in recovery). Evidence: type
 
 ### 5.8a EmptyTree (48) (`reader: ApplyEmptyTree`)
 
-Layout: pgnoRoot @4; A @8; B @16; cb u16 @0x2C; page list at 0x2E, 16 bytes per entry (dbtimeBefore u64, pgno u32, pad). Each listed page, if `A > P` (require `P == its dbtimeBefore`): nodes cleared, `P := A`. The root, if `A > P` (require `P == B` and exactly one node): nodes cleared, `P := A`.
-Opaque pages in the list or as root are refused. (`source: logredo.cxx 2943-3015, 3785-3796; node.hxx 590`.) Evidence: one record in the suite.
+Layout: pgnoRoot @4; A @8; B @16; cb u16 @0x2C; page list at 0x2E, 16 bytes per entry (dbtimeBefore u64, pgno u32, pad). Each listed page, if `A > P` (require `P == its dbtimeBefore`): nodes cleared, flags |= 0x8 (fPageEmpty), `P := A`. The root, if `A > P` (require `P == B` and exactly one node): nodes cleared, flags := (flags & ~0x4) | 0x2 (no longer fPageParentOfLeaf, now fPageLeaf), `P := A`.
+Opaque pages in the list or as root are refused. (`source: logredo.cxx 2943-3015, 3785-3796; node.hxx 590-626`.) Evidence: `review_replay_emptytree_p4096`, page by page against the engine's recovered copy.
 
 ### 5.9 Page before-image decode (`reader: DecodePreimageBytes`; `source: logredo.cxx ErrLGIDecompressPreimage 7868`)
 

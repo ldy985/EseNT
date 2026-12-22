@@ -9,8 +9,9 @@ namespace EseNT.Core.Redo.Internal;
 internal sealed partial class RedoEngine
 {
     /// <summary>
-    /// EmptyTree (48): the listed tree pages are emptied (NDEmptyPage) and the root's single node is deleted (NDSetEmptyTree).
-    /// Each page changes only when it is behind the record (logredo.cxx 2943-3015, 3785-3796; node.hxx 590). Space pages are
+    /// EmptyTree (48): the listed tree pages are emptied and marked empty (NDEmptyPage); the root loses its single node and becomes
+    /// a leaf (NDSetEmptyTree).
+    /// Each page changes only when it is behind the record (logredo.cxx 2943-3015, 3785-3796; node.hxx 590-626). Space pages are
     /// refused. The page list is <see cref="EmptyPage"/> entries (EMPTYPAGE, btsplit.hxx 447).
     /// </summary>
     private void ApplyEmptyTree(LogRecord rec)
@@ -44,6 +45,7 @@ internal sealed partial class RedoEngine
                 }
 
                 p.Nodes.Clear();
+                p.Flags |= PageFlags.Empty;
                 p.Dbtime = a;
                 Touch(p);
             }
@@ -68,6 +70,7 @@ internal sealed partial class RedoEngine
             }
 
             root.Nodes.Clear();
+            root.Flags = (root.Flags & ~PageFlags.ParentOfLeaf) | PageFlags.Leaf;
             root.Dbtime = a;
             Touch(root);
         }
