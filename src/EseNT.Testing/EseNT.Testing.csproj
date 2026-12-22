@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <!-- The Windows sort key functions are called through source-generated P/Invoke. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Description>Shared test helpers of the ESE reader: dataset access, content checks against engine dumps, the corruption run.</Description>
   </PropertyGroup>
 
@@ -9,6 +11,7 @@
     <!-- The dump writer and the dump comparer of the tool are used in-process. -->
     <ProjectReference Include="../EseNT.Cli/EseNT.Cli.csproj" />
     <InternalsVisibleTo Include="EseNT.Core.Tests" />
+    <InternalsVisibleTo Include="EseNT.SampleGenerator" />
   </ItemGroup>
 
 </Project>

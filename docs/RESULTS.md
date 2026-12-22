@@ -1,9 +1,9 @@
 # ESE reader results (per sample)
 
-Names and paths: sections 1 to 18 were written when the project was `reader\` inside the research folder (now the
-dataset folder, `ESENT_DATASET`) and use the names of that time: `EseReader` is `EseNT.Core`, `EseDump` is `EseNT.Cli`,
+Names and paths: sections 1 to 18 were written when the project was `reader\` inside the research folder. They cite its folders
+and use the names of that time: `EseReader` is `EseNT.Core`, `EseDump` is `EseNT.Cli`,
 `EseReader.Tests` is `EseNT.Core.Tests` with `EseNT.Testing`, `findings\` is `docs\spec\`, and `reader\_baseline`,
-`review\`, `sample\`, `verify\` are folders of the dataset. Section 19 records the move.
+`review\`, `sample\`, `verify\` are folders of it, which are not published. Section 19 records the move, section 25 the present test data.
 
 ## Current status (2026-12-08; this block supersedes every number in sections 1-9)
 
@@ -1169,3 +1169,34 @@ sort id or a sort cannot use an index's flags is worded differently.
 
 Result: `GATES OK` with the unchanged baseline. `TryGetSortKey` replaced a span overload and a length method after that run;
 the default tests (2 x 295, 2 x 288 passed, 7 explicit each) and the two sort key sweeps passed again with it.
+
+## 25. Test data made by the repository (2026-12-22)
+
+`EseNT.SampleGenerator` replaces the generators of the research folder and `tools\MakeTestResources.cs`. No code of the
+reader takes part: esent.dll writes, recovers and dumps the databases, LCMapStringEx gives the sort keys.
+
+**Sort keys.** The sweep no longer reads 3.2 GB of recorded keys; it asks the running Windows. The generated cases and
+strings were checked against the recording first: the same 165 locale and flag sets, all 247,629 fixed strings, and
+50,758,785 recorded keys equal to those of the running Windows. `SortKeys.json` comes out byte for byte the same.
+
+**Databases.** 48 cases and the 25 damaged copies.
+`ver_u300` of the old set is not made: it is byte for byte `values_p4096`. Of the 42 cases with an engine dump from before, the reader's dump of the
+new database equals that old dump in 40, 0 mismatches. The other two are `merge6_p16384` and `mergeall_p4096`: the old
+generator failed with an exception there before its last commits were on disk, so its databases kept 15 and 28 rows that
+were meant to be deleted; every other row is equal. Every log record type that replay applied or undid in the old set also
+occurs in the new one, and none is unimplemented. How many records are applied and how many skipped differs from run to
+run, because the engine decides when it writes a page.
+
+New are four cases that the exception had cut off: `mergewaves` (deletes in four waves with page merges between them) and
+`pagereuse_filled` (a new table written over the pages of a deleted one), each on two page sizes, and `emptytree` (below).
+`enginekeys` is now part of the sample set.
+
+**A wrong result in replay, fixed.** One generated `mergeall` database had an index whose tree became empty within the
+replayed logs. The reader refused to read that index: `internal page 35 has no nodes`. The EmptyTree log record (48) removes
+the last node of the root and also makes the root a leaf (`NDSetEmptyTree`, node.hxx 590), and it marks the freed pages empty
+(`NDEmptyPage`); `ApplyEmptyTree` and `redo.md` 5.8a had only the removal of the nodes. No earlier sample had reached the
+record with a tree that was read afterwards. `emptytree` now reaches it for all three trees (12 of 12 runs), with every page equal to the
+engine's recovered copy, and is part of `samples`: without the fix 7 default tests fail.
+
+**Sweeps.** Lookups are one test per database. The dataset is the folder with `out`, `real` and `golden.sums`; the sweeps
+over it are skipped without one. The gate fails when a sweep runs no test or skips one.

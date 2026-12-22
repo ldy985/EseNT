@@ -74,7 +74,7 @@ public class DatabaseTests
     {
         (int exit, string text) = TestData.Run(() => Checks.KeyTest(TestData.Database(TestData.EngineKeys), TestData.SortTablePath));
         Assert.True(exit == 0, TestData.Tail(text));
-        // Every key type and index kind of review\UniKeys: none may be left out.
+        // Every key type and index kind: none may be left out.
         Assert.Contains("secondary indexes 50 (0 with keys not rebuilt)", text);
     }
 }

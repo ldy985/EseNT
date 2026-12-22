@@ -20,7 +20,7 @@ jobs:
           dotnet-version: 10.0.x
       - name: Build
         run: dotnet build EseNT.slnx -c Release
-      # The default tests read only the samples folder; the sweeps over the dataset run locally (tools\Gates.cs).
+      # The default tests read only the samples folder; the sweeps run locally (tools\Gates.cs).
       # The sort-key tests are skipped when the runner's Windows has another NLS version than the test data.
       - name: Test
         run: dotnet test --project src\EseNT.Core.Tests -c Release --no-build

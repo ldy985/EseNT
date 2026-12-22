@@ -6,7 +6,7 @@ using static EseNT.Cli.Program;
 namespace EseNT.Testing;
 
 /// <summary>
-/// The whole-database checks: each reads one database (or one corpus) every way the library offers and counts what does
+/// The whole-database checks: each reads one database every way the library offers and counts what does
 /// not agree. They print a summary line with counts only (never cell contents) and return 0 when nothing differs.
 /// </summary>
 internal static partial class Checks

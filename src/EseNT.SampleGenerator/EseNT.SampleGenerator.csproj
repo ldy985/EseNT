@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Makes the test data of the ESE reader with esent.dll and Windows.</Description>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net11.0</TargetFrameworks>
+    <IsPackable>false</IsPackable>
+    <!-- A development tool: it writes JSON with reflection. -->
+    <IsAotCompatible>false</IsAotCompatible>
+    <IsTrimmable>false</IsTrimmable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- For the sort key strings, the calls to the Windows sort key functions and the patches of the damaged databases. -->
+    <ProjectReference Include="../EseNT.Testing/EseNT.Testing.csproj" />
+    <PackageReference Include="Microsoft.Database.ManagedEsent" />
+    <!-- The bases of the damaged databases. -->
+    <None Include="../../samples/Databases/Patches.json;../../samples/Databases/**/review_values_*/*" Link="Resources/Databases/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

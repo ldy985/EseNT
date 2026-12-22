@@ -60,18 +60,18 @@ source. The package has its own short README (`src\EseNT.Core\README.md`).
 - `src\EseNT.Core.Tests\` the tests; `src\EseNT.Testing\` the shared test helpers (`TestData`: samples and dataset
   access; `Checks`: whole-database checks against engine dumps; `Fuzz`: the corruption run), referenced by every test
   project through `Directory.Build.props`. See "Tests".
-- `samples\` the data of the default tests (49 MB), copied next to the test binaries as `Resources\`.
-- `tools\` file-based C# apps: `Gates.cs` (the whole verification in one run), `MakeTestResources.cs` (rebuilds `samples`).
+- `src\EseNT.SampleGenerator\` console tool (Windows): makes the test data with esent.dll and LCMapStringEx. See "Tests".
+- `samples\` the data of the default tests (21 MB), copied next to the test binaries as `Resources\`.
+- `tools\` file-based C# apps: `Gates.cs` (the whole verification in one run).
 - `docs\spec\` the format specification, one document per area; `docs\spec\UNVERIFIED.md` lists what no sample verifies.
 - `docs\SPEC_GAPS.md` spec gaps and source lookups (Phase 1 and Phase 2 rules, untested paths).
 - `docs\RESULTS.md` results per sample, negative controls, pagediff categories, record-type table.
 - `docs\PLAN.md` where the project stands and what is open.
 
-The dataset (the full engine-written sample set, copies of real databases, sort-key corpora, the generators and the
-research tooling) is not in this repository: it lives in one folder named by the `ESENT_DATASET` environment variable
-(see "Tests"). The specification cites the published ESE source as `ref\ese-src\...` and tools as `verify\...`,
-`review\...`; those paths are relative to that folder. Where it says `findings\...` it means `docs\spec\...`, and
-`reader\...` is this repository under its earlier names (`docs\RESULTS.md` section 19).
+The specification cites the published ESE source as `ref\ese-src\...`, and tools and measurements as `verify\...` and
+`review\...`. Those were folders of the research this project started as; they are not published. Where it says
+`findings\...` it means `docs\spec\...`, and `reader\...` is this repository under its earlier names (`docs\RESULTS.md`
+section 19).
 
 ## Usage
 
@@ -186,14 +186,14 @@ bytes per read; its dumps are identical to the path-based run.
 
     dotnet test --project src\EseNT.Core.Tests -c Release        # on net10.0 and net11.0; -f net11.0 for one of them
 
-`EseNT.Core.Tests` (xUnit v3 on Microsoft.Testing.Platform) runs in-process on the data in the `samples` folder (49 MB,
+`EseNT.Core.Tests` (xUnit v3 on Microsoft.Testing.Platform) runs in-process on the data in the `samples` folder (21 MB,
 copied next to the test binaries as `Resources`) and takes about ten seconds. Every expectation in
 `samples` comes from esent.dll or from Windows, never from the reader:
 
-- `Databases\<case>\`: nine small engine-written databases with the engine's own dump (`expected.json`): 4 KiB and 16 KiB
-  pages, no primary key, deleted columns, the edge-case set, and four dirty databases with their logs (flag-insert redo,
-  random operations with undo, splits and merges, 8 KiB pages). `enginekeys` is the
-  database of `review\UniKeys` in its small form: every key column type and index kind.
+- `Databases\<case>\`: ten small engine-written databases with the engine's own dump (`expected.json`): 4 KiB and 16 KiB
+  pages, no primary key, deleted columns, the edge-case set, and five dirty databases with their logs (flag-insert redo, emptied trees,
+  random operations with undo, splits and merges, 8 KiB pages). `enginekeys` has
+  every key column type and index kind.
 - `Databases\Patches.json`: the 25 negative controls and format versions as byte patches (1 to 8 bytes) of the two
   `review_values` databases, each with the sample's `regress.json` (what the engine did with the changed file).
 - `Nls\SortKeys.json`: 17,649 sort keys LCMapStringEx returned for 53 locale and flag sets (strings chosen per part of
@@ -204,30 +204,40 @@ copied next to the test binaries as `Resources`) and takes about ten seconds. Ev
   XPRESS, LZ4) with their plain bytes. They were collected once from the reader while it read the samples; the rows they
   belong to equal the engine's dump.
 
-`tools\MakeTestResources.cs` rebuilds `Databases` and `Nls` (`dotnet run tools\MakeTestResources.cs -- <sample\out>
-<samples>`). Test classes, one per type or area: `EseChecksumTests`, `EseCompressionTests`,
+`EseNT.SampleGenerator` makes this data on Windows, without any code of the reader:
+
+    dotnet run --project src\EseNT.SampleGenerator -c Release -- sortkeys samples\Nls\SortKeys.json
+    dotnet run --project src\EseNT.SampleGenerator -c Release -- databases <new folder>\out [part of a name]
+
+The first gives the same file on a Windows with the same NLS version. The second makes the full sample set (48 databases
+and the 25 damaged copies, about 3 minutes); the databases in `samples` are a selection of it. Every run gives databases
+with the same rows but other time stamps, signatures and page contents, so `Patches.json` fits only the two
+`review_values` databases that are in `samples`: do not replace those. Existing folders are never overwritten. A sweep that
+fails on one set and passes on another is a finding, not noise: keep that set.
+
+Test classes, one per type or area: `EseChecksumTests`, `EseCompressionTests`,
 `PageTests`, `EseFileTests` (with `DatabaseHeader.Read`), `EseDatabaseOpenTests`, `SortKeyTests`, `ValueTests`, `ApiTests`
 (keys, lookups, long values), `PatchedDatabaseTests`, and `DatabaseTests` (whole databases: the dump against the engine
 dump in three read modes; projection, keys and `FindRows` per database), `LogRecordTests`, `SpanReadTests`. The
 whole-database check code is in `EseNT.Testing` (`Checks.cs`, `Fuzz.cs`).
 
-The full sweeps are explicit tests (`SweepTests`), run on request over the dataset. One environment variable,
-`ESENT_DATASET`, names its folder; a sweep fails when the variable is not set or its folder is missing:
+The full sweeps are explicit tests, run on request. `SortKeySweepTests` compares about 50 million managed sort keys with
+the running Windows (165 locale and flag sets) and reads damaged weight tables; it needs no data. `SweepTests` reads a
+dataset folder, which the environment variable `ESENT_DATASET` names; without it these tests are skipped.
 
 | In the dataset | Data | Tests |
 |---|---|---|
-| `sample\out` | the full sample set | dump against the engine dump (three read modes), projection / keys / `FindRows`, fuzz |
-| `sample\real` | copies of real databases, `<name>\pristine\test.edb` | projection / keys / `FindRows`; names and counts only are reported |
-| `review\out\sortkey_corpora` | `oracle_*.jsonl` from `verify\New-SortKeyCorpora.ps1` | every key against Windows; damaged weight tables |
-| `sample\golden.sums` | recorded hashes | every output of the reader hashed against the recorded baseline |
+| `out` | the full sample set, from `EseNT.SampleGenerator` | dump against the engine dump (three read modes), projection / keys / `FindRows`, fuzz |
+| `real` | copies of real databases, `<name>\pristine\test.edb` | projection / keys / `FindRows`; names and counts only are reported |
+| `golden.sums` | hashes recorded over exactly this `out` and `real` | every output of the reader hashed against the recorded baseline |
 
-    dotnet run tools\Gates.cs -- N:\refs\esent
+    dotnet run tools\Gates.cs -- <dataset>
 
 runs the clean build, the default tests on both frameworks, and then the sweeps (net11.0) and the golden test (both) at the
-same time, each group in its own process (without a dataset: the build and the default tests only). `ESE_SWEEP_SUMMARY` names a file the sample
-sweep writes its per-database counts to. The golden test writes its dumps of the real databases into a `_golden_*` folder
-under `sample\real` and deletes it when it ends. One sweep by hand:
-`dotnet test --project src\EseNT.Core.Tests -c Release -f net11.0 --filter-method "*SweepTests.Samples_*" -- -explicit only`.
+same time, each group in its own process. It names the sweeps whose data the dataset lacks, and fails when a sweep it
+starts runs no test or skips one. Without a dataset it runs the build, the default tests and the sort key sweeps. The golden test writes
+its dumps of the real databases into a `_golden_*` folder under `real` and deletes it when it ends. One sweep by hand:
+`dotnet test --project src\EseNT.Core.Tests -c Release -f net11.0 --filter-method "*SweepTests.SampleDump*" -- -explicit only`.
 
 ## Build
 
@@ -260,23 +270,23 @@ keytest, findtest, sortkeytest, sortkeyfuzz) are now tests: see "Tests". RESULTS
 - `KeyTest`: key building, `TryFindRow`, index order, prefix and range reads and typed access against a full scan; with the
   weight table also the keys of Unicode text segments.
 - `FindTest`: `FindRows` (by index and by scan) against a full scan, for every column.
-- `SortKeyTest`, `SortKeyFuzz`: managed sort keys against a corpus from LCMapStringEx; damaged weight tables.
+- `CompareSortKeys`, `FuzzSortTable`: managed sort keys against LCMapStringEx; damaged weight tables.
 - `Fuzz.Run`: described below.
 
 ### Regress
 
-Finds every directory under the root that has `test.edb` and `expected.json` and/or `regress.json` (68 cases: 45 clean or refused, 23 dirty; the dirty ones are the 5 dirty sets of
-Phase 2, dirty3 in p4096 and p32768, and the engine-written `review_*` cases incl. the replay review fix pass), dumps and compares each,
+Finds every directory under the root that has `test.edb` and `expected.json` and/or `regress.json` (73 cases: 45 clean or refused, 28 dirty; the dirty ones are `dirty`, `dirty2` and `dirty3` of
+the standard database and the `review_replay_*` cases), dumps and compares each,
 writes `<name>.json`, `<name>.compare.txt`, `<name>.json.replay.txt` (per-lrtyp counters for dirty samples) into the output
 directory, and prints one table. Exit code 0 when every sample is OK. A set that fails closed (an unimplemented record type) reports ERROR with the record
-position; it is not a mismatch. As of the final build all 68 sets are OK with 0 mismatches and the strict every-tree compare of the 23 dirty cases has 0 non-benign differences (RESULTS.md, Current status). The table columns are: state, values compared, mismatches,
+position; it is not a mismatch. All 73 sets are OK with 0 mismatches and the strict every-tree compare of the 28 dirty cases has 0 non-benign differences (RESULTS.md section 25). The table columns are: state, values compared, mismatches,
 applied, skipped by dbtime, undone, unimplemented record types, overlay pages, and the result.
 
 An optional `regress.json` next to a case sets: `correctSingleBitErrors` (open with the ECC option), `expectError` (the case passes only if
 the open fails with that exception type; used where the real engine also refuses the file), `defaultMustFail` (a second run with default
-options must fail with that type), `expectCorrections` (pages the run must report as corrected), `note`. `engine_result.txt` in each
-`review_*` case records what the real engine did. `expected.json` of those cases was produced by the REAL engine through
-`review\Gen2` (`dump`), never by this reader. `Compare` is bidirectional: tables, columns, indexes, index segments, rows, cells (an extra
+options must fail with that type), `expectCorrections` (pages the run must report as corrected), `note`. `expected.json` is
+written by esent.dll through
+`EseNT.SampleGenerator` (`EngineDump.cs`), never by this reader. `Compare` is bidirectional: tables, columns, indexes, index segments, rows, cells (an extra
 table, column, index or row in either file is a mismatch); DateTime cells compare the raw 8-byte double, text compares UTF-16 code units
 (or the `utf16le` / `cp,hex` forms for ill-formed or non-round-trippable text), floating point compares bits.
 
@@ -290,8 +300,7 @@ clean engine-written samples, applies checksum-repairing page and header mutatio
 truncation, garbage pages and unrepaired single-bit flips (with the ECC option these must read back identical to the clean file), and
 opens and reads everything with random options. Fails (exit 1) on a hang (30 s per case), on any exception that is not an
 `EseException`, or on any `BackstopConversion` (a non-Ese exception caught inside the library, which means a missing validation).
-Failures that originate in `Redo\` or `Log\` code are counted separately as "outside". The negative controls of the comparer are
-`review\negctl2\negctl2.py` (applies every real-difference mutation to both sides of a compare and requires 100 percent detection).
+Failures that originate in `Redo\` or `Log\` code are counted separately as "outside".
 
 ## Options and diagnostics
 
@@ -343,14 +352,13 @@ open: the length is read once at open and verified pages are cached. All malform
 - ESE97-format derived tables (template columns without ffieldTemplateColumnESE98) are refused, not decoded (no sample, no engine can create one).
 - Code pages other than 1252 and 1200 return raw bytes plus a best-effort string (the engine itself accepts no others).
 - ECC correction is engine-verified on 4 KiB and 16 KiB pages only; the cleared format-flag-bit case (engine-verified on 4 KiB, UNVERIFIED.md 33) is corrected like the engine.
-- A legacy expected.json (written before bits were recorded) can only be compared at millisecond precision for DateTime cells; engine-written review_* cases carry the exact bits.
+- DateTime cells of an expected.json that has no bits (`edge_p4096` in `samples`) are compared at millisecond precision only.
 - `EseDatabase.LoadPageForReplay` honours the ECC option but is not cached.
-- `review\ReplayLab` (in the dataset folder) is built against the library through its internals and must be rebuilt when internal signatures change.
-- Replay of dirty databases is covered by a log corruption suite (ReplayLab `logtest`, 24 cases) and a log fuzz (ReplayLab `logfuzz`), both outside the shipped tests; see RESULTS.md Current status. `EseNT.Cli fuzz` mutates databases only, not logs.
+- Replay of dirty databases is covered by a log corruption suite (24 cases) and a log fuzz that were run during development and are not in this repository (RESULTS.md, Current status). The fuzz sweep mutates databases only, not logs.
 
 ## Pagediff
 
-    dotnet ...EseNT.Cli.dll pagediff <dataset>\sample\out\p4096\dirty\test.edb <dataset>\sample\out\p4096\dirty_recovered\test.edb
+    dotnet ...EseNT.Cli.dll pagediff <dataset>\out\p4096\dirty\test.edb <dataset>\out\p4096\dirty_recovered\test.edb
 
 Replays the dirty file and compares every page with the recovered copy (logical content). Prints the categories of
 differences with counts and one example each.
@@ -359,10 +367,10 @@ differences with counts and one example each.
 
 - `dotnet run tools\Gates.cs` is the whole verification in one run (see "Tests").
 - The golden test (`SweepTests.Golden_EveryOutputEqualsTheBaseline`) runs the regression in all three modes, dumps the four
-  real databases and scans their logs, hashes every output and compares with `sample\golden.sums` of the dataset: a refactor must not
+  real databases and scans their logs, hashes every output and compares with `golden.sums` of the dataset: a refactor must not
   change any of them.
-- Samples are opened read-only with FileShare.ReadWrite. Nothing under `sample\out` is modified.
-- Copies of real databases and their dumps stay in `sample\real` of the dataset; their contents are never printed, and
+- Samples are opened read-only with FileShare.ReadWrite. The tests change no file of the dataset.
+- Copies of real databases and their dumps stay in `real` of the dataset; their contents are never printed, and
   never copied into this repository.
 - The reader does not call any ESE API, ManagedEsent, esentutl, or ntdll decompression.
 - Source lookups for replay are listed in SPEC_GAPS.md section "Phase 2: replay".

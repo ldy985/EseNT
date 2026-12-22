@@ -500,7 +500,7 @@ public sealed class DatabaseHeader
         }
 
         // Version gate = what esent.dll 10.0.26100 accepts on attach (measured with a read-only JetAttachDatabase and a full read
-        // of patched copies, review\Gen2): ulVersion must be exactly 1568 (db.cxx:2730-2738 rejects lower, ErrDBICheckVersions
+        // of patched copies): ulVersion must be exactly 1568 (db.cxx:2730-2738 rejects lower, ErrDBICheckVersions
         // db.cxx:647-652 rejects higher) and ulDaeUpdateMajor <= 300 with NO lower bound (1568.0, .1, .2, .19, .20, .220, .300
         // attach; .301 and above, and majors 1567 and 1569, fail with JET_errInvalidDatabaseVersion -1209). The update minor is
         // never compared. File layout is not selected by this number: ESE97-era layout differences are keyed on catalog data.

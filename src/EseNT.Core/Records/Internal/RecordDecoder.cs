@@ -154,7 +154,7 @@ internal static partial class RecordDecoder
 
     /// <summary>
     /// Column absent from the record: its default if the catalog has one, else NULL. A multi-valued column yields a
-    /// one-element array for a default (the engine returns the default as value 1, measured on review\Gen2 values_p4096) and an
+    /// one-element array for a default (the engine returns the default as value 1, measured on the sample review_values_p4096) and an
     /// empty array otherwise.
     /// </summary>
     private static object? Absent(TableDef table, ColumnDef c)

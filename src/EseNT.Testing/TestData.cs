@@ -5,29 +5,11 @@ namespace EseNT.Testing;
 
 /// <summary>
 /// The test data. Everything the default tests need is in the repository's <c>samples</c> folder (copied next to the test
-/// binaries as <c>Resources</c>) and came from the engine or from Windows: see tools\MakeTestResources.cs. The explicit
-/// sweep tests read larger sets from the dataset folder, which one environment variable names.
+/// binaries as <c>Resources</c>) and came from the engine or from Windows: see EseNT.SampleGenerator. The explicit
+/// sweep tests read a larger set from the dataset folder, which an environment variable names.
 /// </summary>
 internal static class TestData
 {
-    /// <summary>Environment variable: the dataset folder, for the explicit sweep tests.</summary>
-    public const string DatasetVariable = "ESENT_DATASET";
-
-    /// <summary>In the dataset: the full sample set, one folder per case.</summary>
-    public const string SampleFolder = @"sample\out";
-
-    /// <summary>In the dataset: copies of real databases, each in &lt;name&gt;\pristine\test.edb.</summary>
-    public const string RealFolder = @"sample\real";
-
-    /// <summary>In the dataset: oracle_*.jsonl sort-key corpora (verify\sortkey_oracle.py).</summary>
-    public const string SortKeyCorpusFolder = @"review\out\sortkey_corpora";
-
-    /// <summary>In the dataset: the recorded baseline of output hashes, for the explicit golden test.</summary>
-    public const string GoldenSumsFile = @"sample\golden.sums";
-
-    /// <summary>Environment variable: a file the sample sweep writes its per-database counts to (optional).</summary>
-    public const string SweepSummaryVariable = "ESE_SWEEP_SUMMARY";
-
     private static readonly Lock ConsoleGate = new();
 
     /// <summary>The Resources folder next to the test binaries.</summary>
@@ -36,49 +18,40 @@ internal static class TestData
     /// <summary>The folder of whole databases: one sub-folder per case with test.edb and, from the engine, expected.json.</summary>
     public static string DatabaseRoot => Path.Combine(Resources, "Databases");
 
+    /// <summary>The sorting tables of the running Windows. It is a file of Windows and not part of the repository.</summary>
+    public static string WindowsSortTablePath { get; } =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Globalization", "Sorting", "SortDefault.nls");
+
     /// <summary>
-    /// The sorting weight table of the running Windows. It is a file of Windows and not part of the repository. Skips the
-    /// test when it is missing or has another NLS version than the keys in <see cref="SortKeysPath"/>.
+    /// <see cref="WindowsSortTablePath"/> for tests on recorded keys. Skips the test when the file is missing or has another
+    /// NLS version than the keys in <see cref="SortKeysPath"/>.
     /// </summary>
     public static string SortTablePath
     {
         get
         {
             Assert.SkipWhen(SortTableObstacle.Value is not null, SortTableObstacle.Value ?? "");
-            return SystemSortTable;
-        }
-    }
-
-    /// <summary>The same table for an explicit sweep test, which fails instead of being skipped.</summary>
-    public static string SweepSortTablePath
-    {
-        get
-        {
-            Assert.True(SortTableObstacle.Value is null, SortTableObstacle.Value);
-            return SystemSortTable;
+            return WindowsSortTablePath;
         }
     }
 
     /// <summary>Sort keys LCMapStringEx returned, per locale and flag set.</summary>
     public static string SortKeysPath => Path.Combine(Resources, "Nls", "SortKeys.json");
 
-    private static string SystemSortTable { get; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Globalization", "Sorting", "SortDefault.nls");
-
     /// <summary>Why the table of the running Windows cannot be used; null when it can.</summary>
     private static readonly Lazy<string?> SortTableObstacle = new(() =>
     {
-        if (!File.Exists(SystemSortTable))
+        if (!File.Exists(WindowsSortTablePath))
         {
-            return $"needs the sorting weight table of Windows ({SystemSortTable})";
+            return $"needs the sorting weight table of Windows ({WindowsSortTablePath})";
         }
 
         using JsonDocument keys = JsonDocument.Parse(File.ReadAllText(SortKeysPath));
-        uint expected = keys.RootElement.GetProperty("nlsVersion").GetUInt32(), actual = NlsSortTable.FromPath(SystemSortTable).Version;
+        uint expected = keys.RootElement.GetProperty("nlsVersion").GetUInt32(), actual = NlsSortTable.FromPath(WindowsSortTablePath).Version;
         return actual == expected ? null : $"the sorting weight table of this Windows has NLS version 0x{actual:X8}, the test data 0x{expected:X8}";
     });
 
-    /// <summary>The database review\UniKeys made through esent.dll: every key column type and index kind.</summary>
+    /// <summary>The database with every key column type and index kind.</summary>
     public const string EngineKeys = "enginekeys";
 
     /// <summary>The cases under <see cref="DatabaseRoot"/>, by folder name.</summary>
@@ -102,23 +75,27 @@ internal static class TestData
     }
 
     /// <summary>
-    /// The folder an explicit sweep test reads: <paramref name="folder"/> of the dataset. A variable that is not set, or
-    /// a folder that is not there, fails the test: a sweep never passes without having read anything.
+    /// The dataset of the explicit sweep tests, named by the environment variable <c>ESENT_DATASET</c>: <c>out</c> (what
+    /// EseNT.SampleGenerator writes), <c>real</c> (copies of real databases) and <c>golden.sums</c>. Null when it is not set.
     /// </summary>
-    public static string SweepRoot(string folder)
+    public static string? Dataset { get; } = Environment.GetEnvironmentVariable("ESENT_DATASET") is { Length: > 0 } folder ? Path.GetFullPath(folder) : null;
+
+    /// <summary>A file or folder of the dataset. Skips the test without a dataset; fails it when the dataset lacks the item.</summary>
+    public static string InDataset(string name)
     {
-        string path = Path.Combine(Dataset(), folder);
-        Assert.True(Directory.Exists(path), $"the dataset has no folder {folder}: {path}");
+        Assert.SkipWhen(Dataset is null, "needs ESENT_DATASET");
+        string path = Path.Combine(Dataset!, name);
+        Assert.True(Path.Exists(path), $"the dataset has no {name}: {path}");
         return path;
     }
 
-    /// <summary>The dataset folder named by <see cref="DatasetVariable"/>; fails the test when it is not set or not there.</summary>
-    public static string Dataset()
+    /// <summary>The databases of a dataset folder, as paths relative to it; none without a dataset.</summary>
+    public static IEnumerable<string> DatasetDatabases(string folder)
     {
-        string? value = Environment.GetEnvironmentVariable(DatasetVariable);
-        Assert.False(string.IsNullOrEmpty(value), $"set {DatasetVariable} to run this test");
-        Assert.True(Directory.Exists(value), $"{DatasetVariable} names a folder that does not exist: {value}");
-        return value!;
+        string root = Path.Combine(Dataset ?? "", folder);
+        return Dataset is null || !Directory.Exists(root)
+            ? []
+            : Directory.EnumerateFiles(root, "test.edb", SearchOption.AllDirectories).Select(edb => Path.GetRelativePath(root, edb)).Order(StringComparer.Ordinal);
     }
 
     /// <summary>
