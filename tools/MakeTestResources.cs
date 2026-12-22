@@ -1,7 +1,7 @@
 // Builds the data of the samples folder (the Resources of the test projects) from engine-written samples and from
 // Windows itself.
 //
-//   dotnet run tools\MakeTestResources.cs -- <sample root (…\sample\out)> <SortDefault.nls> <samples folder>
+//   dotnet run tools\MakeTestResources.cs -- <sample root (…\sample\out)> <samples folder>
 //
 // Everything written here comes from esent.dll (the sample databases and their engine dumps) or from LCMapStringEx (the
 // sort keys); nothing comes from the reader. Windows only. The engine-keys database is made separately by review\UniKeys
@@ -17,13 +17,13 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-if (args.Length != 3)
+if (args.Length != 2)
 {
-    Console.Error.WriteLine("usage: MakeTestResources <sample root> <SortDefault.nls> <Resources folder>");
+    Console.Error.WriteLine("usage: MakeTestResources <sample root> <samples folder>");
     return 2;
 }
 
-string sampleRoot = Path.GetFullPath(args[0]), nlsPath = Path.GetFullPath(args[1]), resources = Path.GetFullPath(args[2]);
+string sampleRoot = Path.GetFullPath(args[0]), resources = Path.GetFullPath(args[1]);
 var json = new JsonSerializerOptions { WriteIndented = true };
 
 // 1. Whole databases with the engine's own dump (expected.json): small page, large page, no primary key, deleted
@@ -115,10 +115,10 @@ Directory.CreateDirectory(Path.Combine(resources, "Databases"));
 File.WriteAllText(Path.Combine(resources, "Databases", "Patches.json"), patches.ToJsonString(json));
 Console.WriteLine($"databases {databases.Length}, patch cases {patches.Count}");
 
-// 3. The sorting weight table and sort keys from LCMapStringEx: per locale and flag set a fixed list of strings chosen
-//    to reach each part of the algorithm, plus seeded random strings over the same alphabets.
+// 3. Sort keys from LCMapStringEx: per locale and flag set a fixed list of strings chosen to reach each part of the
+//    algorithm, plus seeded random strings over the same alphabets. The weight table itself (SortDefault.nls) is a file
+//    of Windows and is not copied: the tests read the one of the running system when its version is the recorded one.
 Directory.CreateDirectory(Path.Combine(resources, "Nls"));
-File.Copy(nlsPath, Path.Combine(resources, "Nls", "SortDefault.nls"), overwrite: true);
 
 string[] alphabets =
 [
@@ -149,7 +149,8 @@ string[] alphabets =
     ("ka-GE_modern", 0x30401), ("th-TH", 0x30401), ("ar-SA", 0x30401), ("hi-IN", 0x30401), ("ru-RU", 0x30401),
 ];
 
-uint tableVersion = BitConverter.ToUInt32(File.ReadAllBytes(nlsPath), checked((int)BitConverter.ToUInt32(File.ReadAllBytes(nlsPath), 12)));
+byte[] nls = File.ReadAllBytes(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Globalization", "Sorting", "SortDefault.nls"));
+uint tableVersion = BitConverter.ToUInt32(nls, checked((int)BitConverter.ToUInt32(nls, 12)));
 var cases = new JsonArray();
 long keys = 0;
 foreach ((string locale, uint flags) in specs)
@@ -163,7 +164,7 @@ foreach ((string locale, uint flags) in specs)
 
     if (info.dwNLSVersion != tableVersion)
     {
-        Console.Error.WriteLine($"the running Windows has NLS version 0x{info.dwNLSVersion:X8}, the table 0x{tableVersion:X8}: use the SortDefault.nls of this Windows");
+        Console.Error.WriteLine($"{locale} has NLS version 0x{info.dwNLSVersion:X8}, the SortDefault.nls of this Windows 0x{tableVersion:X8}");
         return 1;
     }
 

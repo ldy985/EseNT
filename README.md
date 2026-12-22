@@ -6,11 +6,16 @@ Read-only reader for ESE (Extensible Storage Engine, esent.dll) database files, 
 databases (dbstate 2) have their logs replayed in memory and uncommitted sessions undone. Nothing is ever written to the
 database, its logs, or any sample file.
 
+    dotnet add package ldy985.EseNT.Core --prerelease
+
+This is a preview: the API may still change. License: MIT (`LICENSE`); `THIRD-PARTY-NOTICES.md` has the notice of the ESE
+source. The package has its own short README (`src\EseNT.Core\README.md`).
+
 ## Layout
 
 - `EseNT.slnx`, `global.json`, `Directory.Build.props` (settings shared by every project: net10.0 and net11.0, warnings as errors,
   analyzers, what a `.Tests` and a `.Testing` project get), `Directory.Packages.props` (package versions),
-  `.github\` (CI build and default tests, dependabot).
+  `.github\` (CI build and default tests, release to nuget.org, dependabot).
 - `src\EseNT.Core\` class library, one type per file:
   - root: `EseDatabase` (public API: `Open(context, options)`, `Open(path, options)`, `OpenWithReplay(...)`, `OpenClean` /
     `OpenRaw`, `ReadRows(table[, EseReadOptions])`, `TryFindTable`, `TryFindRow`, `TryFindRowByValues`, `FindRows`,
@@ -55,7 +60,7 @@ database, its logs, or any sample file.
 - `src\EseNT.Core.Tests\` the tests; `src\EseNT.Testing\` the shared test helpers (`TestData`: samples and dataset
   access; `Checks`: whole-database checks against engine dumps; `Fuzz`: the corruption run), referenced by every test
   project through `Directory.Build.props`. See "Tests".
-- `samples\` the data of the default tests (53 MB), copied next to the test binaries as `Resources\`.
+- `samples\` the data of the default tests (49 MB), copied next to the test binaries as `Resources\`.
 - `tools\` file-based C# apps: `Gates.cs` (the whole verification in one run), `MakeTestResources.cs` (rebuilds `samples`).
 - `docs\spec\` the format specification, one document per area; `docs\spec\UNVERIFIED.md` lists what no sample verifies.
 - `docs\SPEC_GAPS.md` spec gaps and source lookups (Phase 1 and Phase 2 rules, untested paths).
@@ -181,7 +186,7 @@ bytes per read; its dumps are identical to the path-based run.
 
     dotnet test --project src\EseNT.Core.Tests -c Release        # on net10.0 and net11.0; -f net11.0 for one of them
 
-`EseNT.Core.Tests` (xUnit v3 on Microsoft.Testing.Platform) runs in-process on the data in the `samples` folder (53 MB,
+`EseNT.Core.Tests` (xUnit v3 on Microsoft.Testing.Platform) runs in-process on the data in the `samples` folder (49 MB,
 copied next to the test binaries as `Resources`) and takes about ten seconds. Every expectation in
 `samples` comes from esent.dll or from Windows, never from the reader:
 
@@ -191,15 +196,16 @@ copied next to the test binaries as `Resources`) and takes about ten seconds. Ev
   database of `review\UniKeys` in its small form: every key column type and index kind.
 - `Databases\Patches.json`: the 25 negative controls and format versions as byte patches (1 to 8 bytes) of the two
   `review_values` databases, each with the sample's `regress.json` (what the engine did with the changed file).
-- `Nls\SortDefault.nls` and `Nls\SortKeys.json`: the weight table and 17,649 sort keys LCMapStringEx returned for 53
-  locale and flag sets (strings chosen per part of the algorithm, plus seeded random ones).
-
+- `Nls\SortKeys.json`: 17,649 sort keys LCMapStringEx returned for 53 locale and flag sets (strings chosen per part of
+  the algorithm, plus seeded random ones). The weight table they need, `SortDefault.nls`, is a file of Windows and not in
+  the repository: the tests read the one of the running system. Where that is missing or has another NLS version than the
+  keys (6.5.2), the tests that need it are skipped, and the sweeps fail.
 - `Compression\Compressed.json`: eight stored values as esent.dll wrote them in the samples (7-bit ASCII, 7-bit Unicode,
   XPRESS, LZ4) with their plain bytes. They were collected once from the reader while it read the samples; the rows they
   belong to equal the engine's dump.
 
 `tools\MakeTestResources.cs` rebuilds `Databases` and `Nls` (`dotnet run tools\MakeTestResources.cs -- <sample\out>
-<SortDefault.nls> <samples>`). Test classes, one per type or area: `EseChecksumTests`, `EseCompressionTests`,
+<samples>`). Test classes, one per type or area: `EseChecksumTests`, `EseCompressionTests`,
 `PageTests`, `EseFileTests` (with `DatabaseHeader.Read`), `EseDatabaseOpenTests`, `SortKeyTests`, `ValueTests`, `ApiTests`
 (keys, lookups, long values), `PatchedDatabaseTests`, and `DatabaseTests` (whole databases: the dump against the engine
 dump in three read modes; projection, keys and `FindRows` per database), `LogRecordTests`, `SpanReadTests`. The

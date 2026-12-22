@@ -12,8 +12,8 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
           # The tests run on net10.0 too; its runtime is not part of the SDK that global.json names.
@@ -21,5 +21,8 @@ jobs:
       - name: Build
         run: dotnet build EseNT.slnx -c Release
       # The default tests read only the samples folder; the sweeps over the dataset run locally (tools\Gates.cs).
+      # The sort-key tests are skipped when the runner's Windows has another NLS version than the test data.
       - name: Test
         run: dotnet test --project src\EseNT.Core.Tests -c Release --no-build
+      - name: Pack
+        run: dotnet pack src\EseNT.Core -c Release --no-build -o artifacts

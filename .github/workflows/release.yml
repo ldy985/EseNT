@@ -1,0 +1,41 @@
+# Publishes the package to nuget.org when a version tag is pushed: v0.1.0-preview for version 0.1.0-preview.
+# nuget.org trusts this repository and this file name (trusted publishing); there is no stored API key.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write # the token nuget.org exchanges for a short-lived API key
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          dotnet-version: 10.0.x
+      - name: Check that the tag is the project's version
+        run: |
+          $version = dotnet msbuild src\EseNT.Core -getProperty:PackageVersion
+          if ("v$version" -cne $env:GITHUB_REF_NAME) { throw "tag $env:GITHUB_REF_NAME, but the project has version $version" }
+      - name: Build
+        run: dotnet build EseNT.slnx -c Release
+      - name: Test
+        run: dotnet test --project src\EseNT.Core.Tests -c Release --no-build
+      - name: Pack
+        run: dotnet pack src\EseNT.Core -c Release --no-build -o artifacts
+      - name: Sign in to nuget.org
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ldy985
+      # The symbol package next to it is pushed with it.
+      - name: Push
+        run: dotnet nuget push artifacts\*.nupkg --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate

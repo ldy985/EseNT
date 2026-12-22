@@ -44,7 +44,7 @@ public class SweepTests
 
             foreach (Func<int> check in new Func<int>[]
                      {
-                         () => Checks.ProjTest(edb), () => Checks.KeyTest(edb), () => Checks.KeyTest(edb, TestData.SortTablePath), () => Checks.FindTest(edb, TestData.SortTablePath),
+                         () => Checks.ProjTest(edb), () => Checks.KeyTest(edb), () => Checks.KeyTest(edb, TestData.SweepSortTablePath), () => Checks.FindTest(edb, TestData.SweepSortTablePath),
                      })
             {
                 (int exit, string text) = TestData.Run(check);
@@ -96,7 +96,7 @@ public class SweepTests
             read++;
             foreach ((string name, Func<int> check) in new (string, Func<int>)[]
                      {
-                         ("projtest", () => Checks.ProjTest(edb)), ("keytest", () => Checks.KeyTest(edb, TestData.SortTablePath)), ("findtest", () => Checks.FindTest(edb, TestData.SortTablePath)),
+                         ("projtest", () => Checks.ProjTest(edb)), ("keytest", () => Checks.KeyTest(edb, TestData.SweepSortTablePath)), ("findtest", () => Checks.FindTest(edb, TestData.SweepSortTablePath)),
                      })
             {
                 (int exit, string text) = TestData.Run(check);
@@ -173,7 +173,7 @@ public class SweepTests
         Assert.NotEmpty(corpora);
         foreach (string corpus in corpora)
         {
-            (int exit, string text) = TestData.Run(() => Checks.SortKeyTest(TestData.SortTablePath, corpus, Guid.Empty));
+            (int exit, string text) = TestData.Run(() => Checks.SortKeyTest(TestData.SweepSortTablePath, corpus, Guid.Empty));
             Assert.True(exit == 0, corpus + Environment.NewLine + TestData.Tail(text));
             Assert.Contains("different 0, refused 0", text);
         }
@@ -183,7 +183,7 @@ public class SweepTests
     public void SortKeyCorpora_DamagedTables_FailOnlyWithExpectedExceptions()
     {
         string corpus = Directory.GetFiles(TestData.SweepRoot(TestData.SortKeyCorpusFolder), "oracle_*.jsonl").First();
-        (int exit, string text) = TestData.Run(() => Checks.SortKeyFuzz(TestData.SortTablePath, corpus, seconds: 30, seed: 9));
+        (int exit, string text) = TestData.Run(() => Checks.SortKeyFuzz(TestData.SweepSortTablePath, corpus, seconds: 30, seed: 9));
         Assert.True(exit == 0, TestData.Tail(text));
     }
 }

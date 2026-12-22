@@ -1139,3 +1139,15 @@ allocation tests measure optimized code. Until the JIT has optimized a method, a
 
 Result: `GATES OK`: build 0 warnings, 0 errors; default tests on both frameworks (2 x 291, 2 x 284 passed, 7 explicit each);
 the golden test on both against the unchanged baseline; the other sweeps on net11.0.
+
+## 23. Preparation of 0.1.0-preview (2026-12-22)
+
+`SortDefault.nls` is a file of Windows and is no longer in the repository or its history. The tests read the one of the
+running system. When it is missing or its NLS version is not that of `SortKeys.json`, the default tests that need it are
+skipped and the sweeps fail. Checked with a copy of the test binaries whose recorded version was changed: 0 of 291 failed,
+87 skipped. `tools\MakeTestResources.cs` no longer copies the file; a rebuild gave the same files as `samples`.
+
+Added: LICENSE (MIT), `THIRD-PARTY-NOTICES.md` (the ESE source), package metadata and a README for the package, and the
+release workflow. The package was used from a small program on net10.0 and net11.0 to read a dirty sample database.
+
+Result: `GATES OK` with the unchanged baseline. The two workflows have not run yet.

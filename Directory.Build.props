@@ -28,15 +28,25 @@
     <PackageId>ldy985.$(MSBuildProjectName)</PackageId>
     <VersionPrefix>0.1.0</VersionPrefix>
     <VersionSuffix>preview</VersionSuffix>
+    <Authors>Lasse Dyrsted</Authors>
+    <Copyright>Copyright (c) 2026 Lasse Dyrsted</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>ese;esent;jet-blue;edb;database;reader;forensics</PackageTags>
+    <PackageProjectUrl>https://github.com/ldy985/EseNT</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/ldy985/EseNT</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
   <ItemGroup>
-    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="/" Visible="false" />
+    <!-- The README of a package is the one next to its project; the repository's README is about the repository. -->
+    <None Include="$(MSBuildProjectDirectory)\README.md" Condition="Exists('$(MSBuildProjectDirectory)\README.md')" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="/" Visible="false" />
   </ItemGroup>
 
   <!-- Libraries and tools -->

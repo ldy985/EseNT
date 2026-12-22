@@ -6,3 +6,6 @@ obj/
 artifacts/
 out/
 TestResults/
+
+# A file of Windows, not ours to distribute: the tests read the one of the running system.
+SortDefault.nls

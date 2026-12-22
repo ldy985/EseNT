@@ -1,4 +1,5 @@
 using System.Text.Json;
+using EseNT.Core.Keys;
 
 namespace EseNT.Testing;
 
@@ -35,11 +36,47 @@ internal static class TestData
     /// <summary>The folder of whole databases: one sub-folder per case with test.edb and, from the engine, expected.json.</summary>
     public static string DatabaseRoot => Path.Combine(Resources, "Databases");
 
-    /// <summary>The sorting weight table of the Windows build the sort keys were taken from.</summary>
-    public static string SortTablePath => Path.Combine(Resources, "Nls", "SortDefault.nls");
+    /// <summary>
+    /// The sorting weight table of the running Windows. It is a file of Windows and not part of the repository. Skips the
+    /// test when it is missing or has another NLS version than the keys in <see cref="SortKeysPath"/>.
+    /// </summary>
+    public static string SortTablePath
+    {
+        get
+        {
+            Assert.SkipWhen(SortTableObstacle.Value is not null, SortTableObstacle.Value ?? "");
+            return SystemSortTable;
+        }
+    }
+
+    /// <summary>The same table for an explicit sweep test, which fails instead of being skipped.</summary>
+    public static string SweepSortTablePath
+    {
+        get
+        {
+            Assert.True(SortTableObstacle.Value is null, SortTableObstacle.Value);
+            return SystemSortTable;
+        }
+    }
 
     /// <summary>Sort keys LCMapStringEx returned, per locale and flag set.</summary>
     public static string SortKeysPath => Path.Combine(Resources, "Nls", "SortKeys.json");
+
+    private static string SystemSortTable { get; } =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Globalization", "Sorting", "SortDefault.nls");
+
+    /// <summary>Why the table of the running Windows cannot be used; null when it can.</summary>
+    private static readonly Lazy<string?> SortTableObstacle = new(() =>
+    {
+        if (!File.Exists(SystemSortTable))
+        {
+            return $"needs the sorting weight table of Windows ({SystemSortTable})";
+        }
+
+        using JsonDocument keys = JsonDocument.Parse(File.ReadAllText(SortKeysPath));
+        uint expected = keys.RootElement.GetProperty("nlsVersion").GetUInt32(), actual = EseSortTable.Load(SystemSortTable).Version;
+        return actual == expected ? null : $"the sorting weight table of this Windows has NLS version 0x{actual:X8}, the test data 0x{expected:X8}";
+    });
 
     /// <summary>The database review\UniKeys made through esent.dll: every key column type and index kind.</summary>
     public const string EngineKeys = "enginekeys";

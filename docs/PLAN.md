@@ -19,6 +19,7 @@ places where the specification was wrong or silent are in `SPEC_GAPS.md`; what n
 | Folders by kind: `Enums\`, `Headers\`, `BTree\`, `Values\`, `Internal\`; large files split into partials | done | RESULTS 20 |
 | Review of the whole project and its fixes: three wrong results, replay undo, lookups, logging, read-only schema | done | RESULTS 21 |
 | net10.0 next to net11.0, tested on both | done | RESULTS 22 |
+| License, package metadata, release workflow; no Windows file in the repository | done | RESULTS 23 |
 
 ## Open
 
@@ -43,9 +44,11 @@ Against the coding guidelines:
 - **Test project per library.** `EseNT.Cli` has no `EseNT.Cli.Tests`; its dump and compare code is exercised through
   `EseNT.Testing` by `EseNT.Core.Tests`.
 
-Before publishing:
+Publishing 0.1.0-preview:
 
-- **LICENSE.** The packages declare MIT (`Directory.Build.props`), but the repository has no LICENSE file.
+- The repository `ldy985/EseNT` on GitHub, the trusted publishing policy on nuget.org (workflow `release.yml`), then the
+  tag `v0.1.0-preview`. Neither workflow has run yet.
+
 Untested by any fixture:
 
 - `LrDetachDb`, `LrEmptyTree` with `EmptyPage`; the refusal of a log record shorter than its fixed part.
