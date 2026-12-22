@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # A dependency of the published package: its version is the minimum for users and is raised by hand.
+      - dependency-name: Microsoft.Extensions.Logging.Abstractions
   - package-ecosystem: github-actions
     directory: /
     schedule:
