@@ -22,8 +22,7 @@ public static class EseKey
     private const ushort KeyMostOld = 255;       // JET_cbKeyMost_OLD
 
     // Without the default best-fit fallback, which turns a character that is not in the code page into a similar one.
-    private static readonly Encoding? Windows1252 =
-        CodePagesEncodingProvider.Instance.GetEncoding(1252, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
+    private static readonly Encoding? Windows1252 = CodePagesEncodingProvider.Instance.GetEncoding(1252, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
 
     /// <summary>
     /// Normalizes <paramref name="values"/> into a key of <paramref name="index"/>: one value per index segment, in segment

@@ -75,12 +75,12 @@ public sealed partial class EseDatabase
         ThrowIfDisposed();
         int total = 0, zero = 0, ok = 0, bad = 0, corrected = 0;
         string? first = null;
-        byte[] buf = new byte[CbPage];
+        Span<byte> buf = new byte[CbPage];
         for (uint pgno = 1; (pgno + 2L) * CbPage <= _length; pgno++)
         {
             total++;
             ReadFully((pgno + 1L) * CbPage, buf);
-            if (buf.AsSpan().IndexOfAnyExcept((byte)0) < 0)
+            if (buf.IndexOfAnyExcept((byte)0) < 0)
             {
                 zero++;
                 continue;
@@ -90,8 +90,7 @@ public sealed partial class EseDatabase
             {
                 ok++;
             }
-            else if (Options.CorrectSingleBitErrors
-                     && EseChecksum.TryCorrectPage(buf, pgno, CbPage, out int bit, out int count, out _))
+            else if (Options.CorrectSingleBitErrors && EseChecksum.TryCorrectPage(buf, pgno, CbPage, out int bit, out int count, out _))
             {
                 ok++;
                 corrected++;

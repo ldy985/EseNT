@@ -53,6 +53,7 @@ public sealed partial class EseDatabase
         ArgumentNullException.ThrowIfNull(table);
         ArgumentNullException.ThrowIfNull(options);
         int[]? projection = Prepare(table, ref options);
+
         if (options.Index is { } index && !table.Indexes.Contains(index))
         {
             throw new ArgumentException($"index {index.Name} is not an index of table {table.Name}", nameof(options));
@@ -74,6 +75,7 @@ public sealed partial class EseDatabase
         options ??= EseReadOptions.Default;
         int[]? projection = Prepare(table, ref options);
         var cursor = new BTreeCursor(this, table.PgnoFdp, table.Objid, expectLongValue: false);
+
         if (!cursor.Seek(key))
         {
             row = default;
@@ -94,7 +96,8 @@ public sealed partial class EseDatabase
     {
         ArgumentNullException.ThrowIfNull(table);
         IndexDef primary = table.PrimaryIndex
-            ?? throw new EseUnsupportedException($"table {table.Name} has no primary index (its rows are keyed by an engine counter)");
+                           ?? throw new EseUnsupportedException($"table {table.Name} has no primary index (its rows are keyed by an engine counter)");
+
         if (keyValues.Length != primary.Segments.Count)
         {
             throw new ArgumentException($"the primary key of {table.Name} has {primary.Segments.Count} segments; {keyValues.Length} values given", nameof(keyValues));
@@ -152,6 +155,7 @@ public sealed partial class EseDatabase
         ArgumentNullException.ThrowIfNull(table);
         ArgumentNullException.ThrowIfNull(column);
         best = null;
+
         foreach (IndexDef index in table.Indexes)
         {
             // A multi-valued column in an index without the Multivalued flag: only its first value is in the key.
@@ -167,10 +171,12 @@ public sealed partial class EseDatabase
             bool complete = forNull
                 ? someNulls && index.Fidb.HasFlag(IdbFlags.AllowFirstNull) && index.Fidb.HasFlag(IdbFlags.AllowAllNulls)
                 : someNulls;
+
             bool primary = index.Fidb.HasFlag(IdbFlags.Primary);
             bool bestPrimary = best is not null && best.Fidb.HasFlag(IdbFlags.Primary);
+
             if (complete && (best is null || (primary && !bestPrimary)
-                || (primary == bestPrimary && index.Segments.Count < best.Segments.Count)))
+                                          || (primary == bestPrimary && index.Segments.Count < best.Segments.Count)))
             {
                 best = index;
             }
@@ -205,6 +211,7 @@ public sealed partial class EseDatabase
     {
         ArgumentNullException.ThrowIfNull(table);
         ArgumentNullException.ThrowIfNull(column);
+
         if (!table.Columns.Contains(column))
         {
             throw new ArgumentException($"column {column.Name} is not a column of table {table.Name}", nameof(column));
@@ -216,6 +223,7 @@ public sealed partial class EseDatabase
         }
 
         EseReadOptions result = (options ?? EseReadOptions.Default) with { Index = null, StartKey = null, KeyPrefix = null, EndKey = null };
+
         if (!TryFindIndexFor(table, column, out IndexDef? index, forNull: value is null) && !exact)
         {
             throw new EseUnsupportedException($"no index of table {table.Name} can be used to compare column {column.Name}; only exact matching is possible");
@@ -233,6 +241,7 @@ public sealed partial class EseDatabase
     public IEnumerable<Row> FindRows(TableDef table, string columnName, object? value, EseReadOptions? options = null, bool exact = true)
     {
         ArgumentNullException.ThrowIfNull(table);
+
         if (!table.TryFindColumn(columnName, out ColumnDef? column))
         {
             throw new ArgumentException($"table {table.Name} has no column {columnName}", nameof(columnName));
@@ -246,6 +255,7 @@ public sealed partial class EseDatabase
         // Candidates are read with the one column only; a match is then fetched as the caller wants it.
         var candidates = new EseReadOptions { Columns = [column], Index = index is not null && !index.Fidb.HasFlag(IdbFlags.Primary) ? index : null, KeyPrefix = prefix };
         HashSet<string>? seen = index is not null && index.Fidb.HasFlag(IdbFlags.Multivalued) ? [] : null;
+
         foreach (Row candidate in ReadRows(table, candidates))
         {
             if ((exact || index is null) && !ValueMatches(column, candidate.Values[0], wanted))
@@ -288,6 +298,7 @@ public sealed partial class EseDatabase
         ArgumentNullException.ThrowIfNull(table);
         ArgumentNullException.ThrowIfNull(index);
         ThrowIfDisposed();
+
         if (!table.Indexes.Contains(index))
         {
             throw new ArgumentException($"index {index.Name} is not an index of table {table.Name}", nameof(index));
@@ -316,10 +327,11 @@ public sealed partial class EseDatabase
     private IEnumerable<IndexEntry> ReadIndexCore(TableDef table, IndexDef index, KeyRange range)
     {
         bool primary = index.Fidb.HasFlag(IdbFlags.Primary);
-        BTreeCursor cursor = primary
-            ? new BTreeCursor(this, table.PgnoFdp, table.Objid, expectLongValue: false)
-            : new BTreeCursor(this, index.PgnoFdp, index.Objid, expectLongValue: false, uniqueKeys: false);
+        (uint root, uint objid) = primary ? (table.PgnoFdp, table.Objid) : (index.PgnoFdp, index.Objid);
+        var cursor = new BTreeCursor(this, root, objid, expectLongValue: false, uniqueKeys: primary);
+
         bool more = Start(cursor, range.Start);
+
         while (more)
         {
             if (!range.Contains(cursor.Key))
@@ -337,6 +349,7 @@ public sealed partial class EseDatabase
     private int[]? Prepare(TableDef table, ref EseReadOptions options)
     {
         ThrowIfDisposed();
+
         if (table.ObjectFlags.HasFlag(ObjectFlags.TableTemplate))
         {
             throw new EseUnsupportedException($"table {table.Name} is a template table; it holds no rows");
@@ -358,9 +371,11 @@ public sealed partial class EseDatabase
         columns = [.. columns];
         options = options with { Columns = columns };
         int[] projection = new int[columns.Count];
+
         for (int i = 0; i < columns.Count; i++)
         {
             int index = table.Columns.IndexOf(columns[i]);
+
             if (index < 0)
             {
                 throw new ArgumentException($"column {columns[i]?.Name} is not a column of table {table.Name}", nameof(options));
@@ -380,6 +395,7 @@ public sealed partial class EseDatabase
         }
 
         bool[] wanted = new bool[table.Columns.Count];
+
         foreach (int index in projection)
         {
             wanted[index] = true;
@@ -393,9 +409,11 @@ public sealed partial class EseDatabase
         bool[]? wanted = Wanted(table, projection);
         var cursor = new BTreeCursor(this, table.PgnoFdp, table.Objid, expectLongValue: false);
         var range = new KeyRange(options.StartKey, options.KeyPrefix, options.EndKey);
+
         if (options.Index is not { } index || index.Fidb.HasFlag(IdbFlags.Primary))
         {
             bool more = Start(cursor, range.Start);
+
             while (more && range.Contains(cursor.Key))
             {
                 yield return MakeRow(cursor, table, options, projection, wanted, indexKey: null);
@@ -409,6 +427,7 @@ public sealed partial class EseDatabase
         foreach (IndexEntry entry in ReadIndexCore(table, index, range))
         {
             ThrowIfDisposed();
+
             if (!cursor.Seek(entry.Bookmark))
             {
                 throw new EseCorruptException(
@@ -445,12 +464,14 @@ public sealed partial class EseDatabase
             bool defer = options.LongValues == EseLongValueMode.Deferred;
             object?[] all = RecordDecoder.Decode(this, table, cursor.Data, wanted, defer);
             byte[] key = cursor.Key.ToArray();
+
             if (projection is null)
             {
                 return new Row(table, key, all) { IndexKey = indexKey };
             }
 
             var values = new object?[projection.Length];
+
             for (int i = 0; i < projection.Length; i++)
             {
                 values[i] = all[projection[i]];
